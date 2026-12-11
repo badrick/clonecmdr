@@ -43,6 +43,7 @@ func NewApp(mainPresenter *presenter.MainPresenter, version, themeMode string) *
 
 	a.mainView = newMainView(a.win, mainPresenter)
 	a.mainView.showError, a.mainView.confirm = a.showError, a.confirm
+	a.mainView.showInfo, a.mainView.showUpdate = a.showInfo, a.showUpdate
 	mainPresenter.Attach(a.mainView, a)
 	a.win.SetContent(fynetooltip.AddWindowToolTipLayer(a.mainView.content, a.win.Canvas()))
 	a.shortcutList = a.shortcuts()

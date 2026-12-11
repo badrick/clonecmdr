@@ -27,11 +27,12 @@ type SettingsView struct {
 	footer     fyne.CanvasObject
 	theme      *widget.Select
 	retention  *widgets.EscapeEntry
+	updates    *widget.Check
 	validation *widget.Label
 }
 
 func newSettingsView(p *presenter.SettingsPresenter, version string, shortcuts []shortcut) *SettingsView {
-	v := &SettingsView{presenter: p, retention: widgets.NewEscapeEntry(), validation: widget.NewLabel("")}
+	v := &SettingsView{presenter: p, retention: widgets.NewEscapeEntry(), updates: widget.NewCheck("Check for updates at startup", nil), validation: widget.NewLabel("")}
 	v.theme = widget.NewSelect(apptheme.Labels(), func(label string) {
 		applyTheme(string(apptheme.ModeFromLabel(label)))
 	})
@@ -41,14 +42,16 @@ func newSettingsView(p *presenter.SettingsPresenter, version string, shortcuts [
 	form := widget.NewForm(
 		widget.NewFormItem("Theme", v.theme),
 		widget.NewFormItem("Logs kept per pair", v.retention),
+		widget.NewFormItem("Updates", v.updates),
 	)
 	form.Items[1].HintText = "0 = keep all"
 	v.footer = container.NewHBox(
 		widget.NewButtonWithIcon("Open config folder", theme.FolderOpenIcon(), p.OnOpenConfigFolder),
+		widget.NewButtonWithIcon("Check for updates", theme.DownloadIcon(), p.OnCheckUpdate),
 		layout.NewSpacer(),
 		widget.NewButton("Cancel", v.cancel),
 		&widget.Button{Text: "Save", Icon: theme.DocumentSaveIcon(), Importance: widget.HighImportance, OnTapped: func() {
-			p.OnSave(presenter.SettingsForm{LogRetention: v.retention.Text, Theme: string(apptheme.ModeFromLabel(v.theme.Selected))})
+			p.OnSave(presenter.SettingsForm{LogRetention: v.retention.Text, Theme: string(apptheme.ModeFromLabel(v.theme.Selected)), CheckUpdates: v.updates.Checked})
 		}},
 	)
 	icon := canvas.NewImageFromResource(assets.Icon)
@@ -70,6 +73,7 @@ func (v *SettingsView) SetForm(f presenter.SettingsForm) {
 	fyne.Do(func() {
 		v.theme.SetSelected(apptheme.Label(apptheme.Parse(f.Theme)))
 		v.retention.SetText(f.LogRetention)
+		v.updates.SetChecked(f.CheckUpdates)
 	})
 }
 

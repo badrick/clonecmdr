@@ -28,9 +28,18 @@ func (a *App) confirm(title, msg, confirmLabel string, onYes func()) {
 
 // showError shows msg with an error icon; Enter and Esc close it.
 func (a *App) showError(msg string) {
+	a.showMessage("Error", msg, theme.ErrorIcon())
+}
+
+// showInfo shows msg with an info icon; Enter and Esc close it.
+func (a *App) showInfo(title, msg string) {
+	a.showMessage(title, msg, theme.InfoIcon())
+}
+
+func (a *App) showMessage(title, msg string, icon fyne.Resource) {
 	var m *widgets.Modal
 	hide := func() { m.Hide() }
-	content := container.NewBorder(nil, nil, container.NewVBox(widget.NewIcon(theme.ErrorIcon())), nil, widget.NewLabel(msg))
+	content := container.NewBorder(nil, nil, container.NewVBox(widget.NewIcon(icon)), nil, widget.NewLabel(msg))
 	footer := container.NewHBox(layout.NewSpacer(), &widget.Button{Text: "OK", Importance: widget.HighImportance, OnTapped: hide})
-	m = a.showDialog("Error", content, footer, fyne.NewSize(420, 0), hide, hide)
+	m = a.showDialog(title, content, footer, fyne.NewSize(420, 0), hide, hide)
 }
