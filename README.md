@@ -15,11 +15,25 @@ Built for my own needs and developed with AI assistance. Use it if it fits yours
 - **Bisync resync**: mark a bisync pair for `--resync`; applied to the next real run, then reset
 - **Schedules**: standard 5-field cron expressions (`0 2 * * *`) or descriptors (`@daily`, `@every 30m`), with a preview of the next runs. Runs missed during system sleep are caught up once after wake-up; a scheduled run is skipped if the previous one is still running
 - **Run logs**: one log file per run with status, trigger and the exact rclone command; old logs are pruned per pair (configurable retention)
-- **System tray**: closing the window hides it to the tray; quit from the tray menu or the Quit button
-- **Single instance**: starting the app again brings the running window to the front
+- **System tray**: a small background process owns the tray icon, the schedules and all runs; the window is a separate process that is started on demand and exits when closed, so the app uses little memory while it sits in the tray (see [Processes](#processes))
+- **Single instance**: starting the app again brings the running window to the front (or opens it)
 - **Themes**: several built-in color themes, selectable in the settings
 - **Self-update**: checks the [GitHub releases](https://github.com/badrick/clonecmdr/releases) at startup (can be turned off in the settings) or on demand via *Check for updates*; shows the release notes, downloads the new version (sha256-verified) and restarts the app
 - **Keyboard first**: press `F1` for all shortcuts and the settings
+
+## Processes
+
+clonecmdr runs as two processes of the same executable:
+
+| Process | Started by | Does |
+|---|---|---|
+| tray service (`clonecmdr`) | you | tray icon, schedules, all rclone runs, update check at startup |
+| window (`clonecmdr --ui`) | the service, via *Show* / tray click / starting the app again | pairs, settings, logs, live output of runs started in this window |
+
+- Closing the window ends the window process only; running syncs continue in the service. Reopen it from the tray.
+- *Quit* in the window or in the tray ends both. With active runs you are asked first (a tray *Quit* opens the window for that).
+- `clonecmdr --tray` starts only the service without opening the window, e.g. for autostart.
+- The processes talk over the socket `clonecmdr.sock` in the config dir.
 
 ## Keyboard shortcuts
 
@@ -52,7 +66,8 @@ Everything is stored in the user config dir (`%AppData%\clonecmdr` on Windows, `
 | `settings.json` | theme, log retention and update check |
 | `ui.json` | column widths and sort order |
 | `logs/` | run logs |
-| `clonecmdr.log` | app log (rotated at startup when larger than 5 MB) |
+| `clonecmdr.log` | app log of both processes, tagged `proc=service` / `proc=ui` (rotated at startup when larger than 5 MB) |
+| `clonecmdr.sock` | socket between the tray service and the window |
 
 The settings dialog has a button to open this folder.
 
@@ -75,6 +90,6 @@ make windows   # bin/clonecmdr.exe
 make all       # both
 ```
 
-UPX compression is applied when `upx` is installed; skip it with `SKIP_UPX=1`. Set the version with `VERSION=1.2.3`.
+UPX compression is off by default, since a packed executable is unpacked into private memory, which the tray service would pay for all the time; enable it with `SKIP_UPX=0` (needs `upx`). Set the version with `VERSION=1.2.3`.
 
 Releases are built in CI with the `ghcr.io/badrick/clonecmdr-builder` image and published by semantic-release.
