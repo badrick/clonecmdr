@@ -17,6 +17,9 @@ const (
 // CheckForUpdate looks up the latest release in the background and offers a newer one.
 // manual reports errors and "no update" to the user; the startup check only logs them.
 func (p *MainPresenter) CheckForUpdate(manual bool) {
+	if manual {
+		p.view.SetStatus("Checking for updates...")
+	}
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
 		defer cancel()
@@ -32,11 +35,15 @@ func (p *MainPresenter) CheckForUpdate(manual bool) {
 		if release.AssetURL == "" || !model.NewerVersion(p.version, release.Version) {
 			slog.Info("no update available", "version", p.version, "latest", release.Version)
 			if manual {
+				p.view.SetStatusOK("clonecmdr is up to date.")
 				p.view.ShowInfo("No update available", fmt.Sprintf("clonecmdr is up to date (current: %s, latest: %s).", p.version, release.Version))
 			}
 			return
 		}
 		slog.Info("update available", "version", p.version, "latest", release.Version)
+		if manual {
+			p.view.SetStatus(fmt.Sprintf("clonecmdr %s is available.", release.Version))
+		}
 		p.view.ShowUpdate(release.Version, release.Notes, func() { p.installUpdate(release) })
 	}()
 }

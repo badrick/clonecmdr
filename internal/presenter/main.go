@@ -204,9 +204,9 @@ func (p *MainPresenter) OnQuit() {
 
 // quit exits the app, or restarts it when restart is set, after confirming to cancel active runs.
 func (p *MainPresenter) quit(restart bool) {
-	exit := p.nav.Quit
+	exit, label := p.nav.Quit, "Quit"
 	if restart {
-		exit = p.nav.Restart
+		exit, label = p.nav.Restart, "Restart"
 	}
 	n := p.runs.Active()
 	if n == 0 {
@@ -214,7 +214,7 @@ func (p *MainPresenter) quit(restart bool) {
 		exit()
 		return
 	}
-	p.view.Confirm("Quit", fmt.Sprintf("%d run(s) still active. Cancel them and quit?", n), "Quit", func() {
+	p.view.Confirm(label, fmt.Sprintf("%d run(s) still active. Cancel them and %s?", n, strings.ToLower(label)), label, func() {
 		p.scheduler.Stop()
 		p.runs.CancelAll()
 		// a run leaves Active() only after rclone exited and its log is closed
