@@ -31,7 +31,7 @@ clonecmdr runs as two processes of the same executable:
 | window (`clonecmdr --ui`) | the service, via *Show* / tray click / starting the app again | pairs, settings, logs, live output of runs started in this window |
 
 - Closing the window ends the window process only; running syncs continue in the service. Reopen it from the tray.
-- *Quit* in the window or in the tray ends both. With active runs you are asked first (a tray *Quit* opens the window for that).
+- *Shut down* in the window or in the tray ends both. With active runs you are asked first (shutting down from the tray opens the window for that).
 - `clonecmdr --tray` starts only the service without opening the window, e.g. for autostart.
 - The processes talk over the socket `clonecmdr.sock` in the config dir.
 

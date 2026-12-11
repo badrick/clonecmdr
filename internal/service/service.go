@@ -93,7 +93,7 @@ func (s *Service) setupTray(openUI bool) {
 	systray.SetTooltip("clonecmdr")
 	systray.SetOnTapped(s.showUI)
 	show := systray.AddMenuItem("Show", "")
-	quit := systray.AddMenuItem("Quit", "")
+	quit := systray.AddMenuItem("Shut down", "")
 	go func() {
 		for {
 			select {

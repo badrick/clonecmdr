@@ -91,8 +91,8 @@ func newMainView(win fyne.Window, p *presenter.MainPresenter) *MainView {
 	add.Text, add.OnTapped = "Add", p.OnAdd
 	settings := widgets.NewButton(theme.SettingsIcon(), "Help & settings (F1)")
 	settings.Text, settings.OnTapped = "Settings", p.OnSettings
-	quit := widgets.NewButton(theme.LogoutIcon(), "Quit clonecmdr")
-	quit.Text, quit.OnTapped = "Quit", p.OnQuit
+	quit := widgets.NewButton(theme.LogoutIcon(), "Stop clonecmdr and its schedules. Closing the window keeps it running in the tray.")
+	quit.Text, quit.OnTapped = "Shut down", p.OnQuit
 	header := container.NewHBox(
 		v.rclone,
 		layout.NewSpacer(),

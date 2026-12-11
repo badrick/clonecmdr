@@ -193,7 +193,7 @@ func (p *MainPresenter) OnQuit() {
 
 // quit exits the app, or restarts it when restart is set, after confirming to cancel active runs.
 func (p *MainPresenter) quit(restart bool) {
-	exit, label := p.nav.Quit, "Quit"
+	exit, label := p.nav.Quit, "Shut down"
 	if restart {
 		exit, label = p.nav.Restart, "Restart"
 	}
