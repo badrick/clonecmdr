@@ -1,0 +1,108 @@
+name: release
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+  packages: read
+
+jobs:
+  # Compute the version semantic-release will publish, so the built app can
+  # display it. Exposed to later jobs as the APP_VERSION output.
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.resolve.outputs.app_version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # semantic-release needs full history + tags to compute the next version.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install semantic-release
+        run: npm install --no-save --package-lock=false semantic-release @semantic-release/commit-analyzer @semantic-release/release-notes-generator @semantic-release/changelog @semantic-release/git @semantic-release/github
+
+      - name: Resolve APP_VERSION
+        id: resolve
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          NEXT_VERSION=$(./node_modules/.bin/semantic-release --dry-run --extends ./.releaserc.json 2>/dev/null \
+            | grep -oiP 'next release version is \K[0-9]+\.[0-9]+\.[0-9]+' || true)
+          if [ -z "$NEXT_VERSION" ]; then
+            # No release pending (e.g. only chore/docs commits): fall back to the
+            # latest tag so the build still gets a sensible version string.
+            NEXT_VERSION=$(git describe --tags --abbrev=0 2>/dev/null | sed 's/^v//' || echo 0.0.0)
+          fi
+          echo "app_version=$NEXT_VERSION" >> "$GITHUB_OUTPUT"
+          echo "Resolved APP_VERSION=$NEXT_VERSION"
+
+  # Build the Fyne GUI for Windows (.exe, MinGW cross-compile) and Linux. Uses
+  # a custom builder image that carries Go + MinGW + Fyne deps + go-winres.
+  build:
+    needs: version
+    runs-on: ubuntu-latest
+    env:
+      # Use the image's prewarmed cache despite GitHub's different HOME.
+      GOCACHE: /root/.cache/go-build
+    container:
+      image: ghcr.io/badrick/clonecmdr-builder:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+
+      # APP_VERSION comes from the `version` job and is baked into the binary
+      # via -ldflags -X (see Makefile). go-winres embeds the .exe icon.
+      - name: Build Windows and Linux binaries
+        run: make all VERSION="${{ needs.version.outputs.app_version }}"
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: clonecmdr-binaries
+          path: |
+            bin/clonecmdr.exe
+            bin/clonecmdr-linux
+          retention-days: 7
+
+  # Release with semantic-release: bumps the tag, publishes a GitHub release
+  # with the Windows and Linux binaries attached, and commits the updated
+  # CHANGELOG.md back to the default branch (see .releaserc.json).
+  release:
+    needs: build
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+
+      - name: Install semantic-release
+        run: npm install --no-save --package-lock=false semantic-release @semantic-release/commit-analyzer @semantic-release/release-notes-generator @semantic-release/changelog @semantic-release/git @semantic-release/github
+
+      # Pull the binaries from the build job so the github plugin can attach them.
+      - uses: actions/download-artifact@v7
+        with:
+          name: clonecmdr-binaries
+          path: bin
+
+      - name: Release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./node_modules/.bin/semantic-release --extends ./.releaserc.json
