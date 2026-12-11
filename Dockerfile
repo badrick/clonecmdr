@@ -11,14 +11,17 @@
 FROM golang:1.27.3-trixie
 
 # gcc-mingw-w64-x86-64 provides x86_64-w64-mingw32-gcc for the Windows CGO
-# cross-compile; gcc + libgl1-mesa-dev + xorg-dev are Fyne's native Linux
-# build deps. make + git are needed by the Makefile and the CI checkout; upx
-# packs the built binaries.
+# cross-compile; gcc + libgl1-mesa-dev + xorg-dev + libwayland-dev +
+# libxkbcommon-dev are Fyne's native Linux build deps (glfw v3.4 needs Wayland).
+# make + git are needed by the Makefile and the CI checkout; upx packs the
+# built binaries.
 RUN apt-get update && apt-get install -y --no-install-recommends \
         gcc-mingw-w64-x86-64 \
         gcc \
         libgl1-mesa-dev \
         xorg-dev \
+        libwayland-dev \
+        libxkbcommon-dev \
         make \
         git \
         ca-certificates \
