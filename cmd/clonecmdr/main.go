@@ -50,6 +50,7 @@ func main() {
 		Runs:      runs,
 		Scheduler: scheduler,
 		ConfigDir: paths.ConfigDir,
+		Version:   version,
 	})
 	st, err := settings.Load()
 	if err != nil {
@@ -61,4 +62,13 @@ func main() {
 	}
 	mainPresenter.Start()
 	app.Run()
+	if app.RestartRequested() {
+		// free the instance socket first, else the new process would just activate this one
+		if inst != nil {
+			inst.Close()
+		}
+		if err := model.StartExecutable(); err != nil {
+			slog.Error("could not restart after update", "err", err)
+		}
+	}
 }

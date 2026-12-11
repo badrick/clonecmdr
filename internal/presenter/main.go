@@ -24,6 +24,7 @@ type Services struct {
 	Runs      *model.RunService
 	Scheduler *model.Scheduler
 	ConfigDir string
+	Version   string
 }
 
 type MainPresenter struct {
@@ -35,6 +36,7 @@ type MainPresenter struct {
 	runs      *model.RunService
 	scheduler *model.Scheduler
 	configDir string
+	version   string
 
 	sortColumn pairColumn // -1 = unsorted
 	sortDesc   bool
@@ -53,6 +55,7 @@ func NewMainPresenter(s Services) *MainPresenter {
 		runs:       s.Runs,
 		scheduler:  s.Scheduler,
 		configDir:  s.ConfigDir,
+		version:    s.Version,
 		sortColumn: -1,
 	}
 }
@@ -76,6 +79,14 @@ func (p *MainPresenter) Start() {
 		p.view.SetStatus(fmt.Sprintf("Ready. %d pair(s) loaded.", len(pairs)))
 	}
 	go p.checkRclone()
+	go func() {
+		if err := model.RemoveOldExecutable(); err != nil {
+			slog.Error("could not remove old executable", "err", err)
+		}
+	}()
+	if st, err := p.settings.Load(); err == nil && !st.DisableUpdateCheck {
+		p.CheckForUpdate(false)
+	}
 }
 
 func (p *MainPresenter) Refresh() {
@@ -184,14 +195,23 @@ func (p *MainPresenter) OnLogs(id string) {
 func (p *MainPresenter) OnSettings() {
 	p.nav.OpenSettings(NewSettingsPresenter(p.settings, p.pairs, p.logs, p.configDir, func() {
 		p.view.SetStatusOK("Settings saved.")
-	}))
+	}, func() { p.CheckForUpdate(true) }))
 }
 
 func (p *MainPresenter) OnQuit() {
+	p.quit(false)
+}
+
+// quit exits the app, or restarts it when restart is set, after confirming to cancel active runs.
+func (p *MainPresenter) quit(restart bool) {
+	exit := p.nav.Quit
+	if restart {
+		exit = p.nav.Restart
+	}
 	n := p.runs.Active()
 	if n == 0 {
 		p.scheduler.Stop()
-		p.nav.Quit()
+		exit()
 		return
 	}
 	p.view.Confirm("Quit", fmt.Sprintf("%d run(s) still active. Cancel them and quit?", n), "Quit", func() {
@@ -202,7 +222,7 @@ func (p *MainPresenter) OnQuit() {
 			for i := 0; i < 50 && p.runs.Active() > 0; i++ {
 				time.Sleep(100 * time.Millisecond)
 			}
-			p.nav.Quit()
+			exit()
 		}()
 	})
 }

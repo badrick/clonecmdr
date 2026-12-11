@@ -42,7 +42,9 @@ type MainView interface {
 	SetStatusOK(msg string)
 	SetStatusErr(msg string)
 	ShowError(msg string)
+	ShowInfo(title, msg string)
 	Confirm(title, msg, confirmLabel string, onYes func())
+	ShowUpdate(version, notes string, onUpdate func()) // notes are Markdown
 }
 
 // Pair
@@ -110,6 +112,7 @@ type ScheduleView interface {
 type SettingsForm struct {
 	LogRetention string
 	Theme        string // ui theme mode
+	CheckUpdates bool   // check for updates at startup
 }
 
 type SettingsView interface {

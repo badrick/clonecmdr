@@ -30,6 +30,7 @@ type App struct {
 	outputN  int    // output tab id counter
 	onEscape func() // cancels the open dialog; nil when none is open
 	onEnter  func() // confirms the open dialog; nil when it has no Enter action
+	restart  bool
 }
 
 func NewApp(mainPresenter *presenter.MainPresenter, version, themeMode string) *App {
@@ -75,6 +76,18 @@ func (a *App) Show() {
 
 func (a *App) Quit() {
 	fyne.Do(a.fyne.Quit)
+}
+
+func (a *App) Restart() {
+	fyne.Do(func() {
+		a.restart = true
+		a.fyne.Quit()
+	})
+}
+
+// RestartRequested reports whether Run returned because of Restart.
+func (a *App) RestartRequested() bool {
+	return a.restart
 }
 
 func (a *App) OpenPairForm(p *presenter.PairPresenter) {

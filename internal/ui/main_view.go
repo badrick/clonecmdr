@@ -50,9 +50,11 @@ type MainView struct {
 	rclone   *widget.Label
 	status   *widgets.StatusBar
 	content  fyne.CanvasObject
-	// App.showError and App.confirm
-	showError func(msg string)
-	confirm   func(title, msg, confirmLabel string, onYes func())
+	// App.showError, App.showInfo, App.confirm and App.showUpdate
+	showError  func(msg string)
+	showInfo   func(title, msg string)
+	confirm    func(title, msg, confirmLabel string, onYes func())
+	showUpdate func(version, notes string, onUpdate func())
 }
 
 func newMainView(win fyne.Window, p *presenter.MainPresenter) *MainView {
@@ -160,10 +162,24 @@ func (v *MainView) ShowError(msg string) {
 	})
 }
 
+func (v *MainView) ShowInfo(title, msg string) {
+	fyne.Do(func() {
+		v.win.Show()
+		v.showInfo(title, msg)
+	})
+}
+
 func (v *MainView) Confirm(title, msg, confirmLabel string, onYes func()) {
 	fyne.Do(func() {
 		v.win.Show()
 		v.confirm(title, msg, confirmLabel, onYes)
+	})
+}
+
+func (v *MainView) ShowUpdate(version, notes string, onUpdate func()) {
+	fyne.Do(func() {
+		v.win.Show()
+		v.showUpdate(version, notes, onUpdate)
 	})
 }
 

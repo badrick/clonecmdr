@@ -13,15 +13,16 @@ type SettingsPresenter struct {
 	settings  *model.SettingsStore
 	pairs     *model.PairStore
 	logs      *model.LogStore
-	configDir string
-	onSaved   func()
+	configDir     string
+	onSaved       func()
+	onCheckUpdate func()
 
 	savedTheme string
 	view       SettingsView
 }
 
-func NewSettingsPresenter(settings *model.SettingsStore, pairs *model.PairStore, logs *model.LogStore, configDir string, onSaved func()) *SettingsPresenter {
-	return &SettingsPresenter{settings: settings, pairs: pairs, logs: logs, configDir: configDir, onSaved: onSaved}
+func NewSettingsPresenter(settings *model.SettingsStore, pairs *model.PairStore, logs *model.LogStore, configDir string, onSaved, onCheckUpdate func()) *SettingsPresenter {
+	return &SettingsPresenter{settings: settings, pairs: pairs, logs: logs, configDir: configDir, onSaved: onSaved, onCheckUpdate: onCheckUpdate}
 }
 
 func (p *SettingsPresenter) Attach(view SettingsView) {
@@ -31,7 +32,7 @@ func (p *SettingsPresenter) Attach(view SettingsView) {
 		view.ShowValidation(fmt.Sprintf("Could not load settings: %v", err))
 	}
 	p.savedTheme = st.Theme
-	view.SetForm(SettingsForm{LogRetention: strconv.Itoa(st.LogRetention), Theme: st.Theme})
+	view.SetForm(SettingsForm{LogRetention: strconv.Itoa(st.LogRetention), Theme: st.Theme, CheckUpdates: !st.DisableUpdateCheck})
 }
 
 func (p *SettingsPresenter) OnSave(form SettingsForm) {
@@ -40,7 +41,7 @@ func (p *SettingsPresenter) OnSave(form SettingsForm) {
 		p.view.ShowValidation("Log retention must be a whole number >= 0 (0 = keep all).")
 		return
 	}
-	if err := p.settings.Save(model.Settings{LogRetention: n, Theme: form.Theme}); err != nil {
+	if err := p.settings.Save(model.Settings{LogRetention: n, Theme: form.Theme, DisableUpdateCheck: !form.CheckUpdates}); err != nil {
 		p.view.ShowValidation(fmt.Sprintf("Could not save settings: %v", err))
 		return
 	}
@@ -57,6 +58,10 @@ func (p *SettingsPresenter) OnSave(form SettingsForm) {
 func (p *SettingsPresenter) OnCancel() {
 	p.view.ApplyTheme(p.savedTheme)
 	p.view.Close()
+}
+
+func (p *SettingsPresenter) OnCheckUpdate() {
+	p.onCheckUpdate()
 }
 
 // OnOpenConfigFolder opens the config dir, which holds the settings, clonecmdr.log and the run logs.

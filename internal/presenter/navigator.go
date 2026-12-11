@@ -8,4 +8,5 @@ type Navigator interface {
 	OpenLogs(p *LogPresenter)
 	OpenSettings(p *SettingsPresenter)
 	Quit()
+	Restart() // quit and start the executable again once the app has exited
 }
