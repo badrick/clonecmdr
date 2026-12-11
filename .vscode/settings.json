@@ -1,0 +1,11 @@
+{
+    // Fyne pulls in go-gl/gl, a cgo package. Without CGO_ENABLED=1 gopls
+    // excludes every file in .../go-gl/gl@…/v2.1/gl and reports
+    // "build constraints exclude all Go files". Match the Makefile.
+    "go.toolsEnvVars": {
+        "CGO_ENABLED": "1"
+    },
+    "gopls": {
+        "build.buildFlags": []
+    }
+}
