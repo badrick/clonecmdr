@@ -20,10 +20,11 @@ WIN_SYSO=cmd/clonecmdr/rsrc_windows_amd64.syso
 
 # UPX packs the already-stripped binary to shrink it further. --best --lzma is
 # the smallest setting; the step is skipped (with a warning) when upx isn't
-# installed so a plain build still works. Set SKIP_UPX=1 to disable packing;
-# override UPX_FLAGS to tune.
+# installed so a plain build still works. Off by default: a packed exe is unpacked
+# into private memory, which the tray service would pay for too. Set SKIP_UPX=0
+# to enable packing; override UPX_FLAGS to tune.
 UPX_FLAGS ?= --best --lzma
-SKIP_UPX ?= 0
+SKIP_UPX ?= 1
 ifeq ($(SKIP_UPX),1)
 define upx_pack
 	@echo "==> Skipping UPX compression (SKIP_UPX=1)"

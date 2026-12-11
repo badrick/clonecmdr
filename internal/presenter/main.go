@@ -21,8 +21,7 @@ type Services struct {
 	Settings  *model.SettingsStore
 	UIState   *model.UIStateStore
 	Logs      *model.LogStore
-	Runs      *model.RunService
-	Scheduler *model.Scheduler
+	Backend   Backend
 	ConfigDir string
 	Version   string
 }
@@ -33,8 +32,7 @@ type MainPresenter struct {
 	settings  *model.SettingsStore
 	uiState   *model.UIStateStore
 	logs      *model.LogStore
-	runs      *model.RunService
-	scheduler *model.Scheduler
+	backend   Backend
 	configDir string
 	version   string
 
@@ -52,8 +50,7 @@ func NewMainPresenter(s Services) *MainPresenter {
 		settings:   s.Settings,
 		uiState:    s.UIState,
 		logs:       s.Logs,
-		runs:       s.Runs,
-		scheduler:  s.Scheduler,
+		backend:    s.Backend,
 		configDir:  s.ConfigDir,
 		version:    s.Version,
 		sortColumn: -1,
@@ -67,11 +64,11 @@ func (p *MainPresenter) Attach(view MainView, nav Navigator) {
 
 func (p *MainPresenter) Start() {
 	// load errors are already reported by the explicit Refresh; don't repeat them on every run event
-	p.runs.OnChange(func(e model.RunEvent) {
+	p.backend.OnChange(func(e model.RunEvent) {
 		p.refresh(false)
 		p.runStatus(e)
 	})
-	if err := p.scheduler.Start(); err != nil {
+	if err := p.backend.Start(); err != nil {
 		p.view.ShowError(fmt.Sprintf("Some schedules could not be loaded:\n%v", err))
 	}
 	p.Refresh()
@@ -128,11 +125,11 @@ func (p *MainPresenter) OnColumnResized(column int, width float32) {
 }
 
 func (p *MainPresenter) OnAdd() {
-	p.nav.OpenPairForm(NewPairPresenter(p.rclone, p.pairs, p.runs, "", p.pairSaved))
+	p.nav.OpenPairForm(NewPairPresenter(p.rclone, p.pairs, p.backend, "", p.pairSaved))
 }
 
 func (p *MainPresenter) OnEdit(id string) {
-	p.nav.OpenPairForm(NewPairPresenter(p.rclone, p.pairs, p.runs, id, p.pairSaved))
+	p.nav.OpenPairForm(NewPairPresenter(p.rclone, p.pairs, p.backend, id, p.pairSaved))
 }
 
 func (p *MainPresenter) OnSchedule(id string) {
@@ -153,12 +150,12 @@ func (p *MainPresenter) OnDelete(id string) {
 		p.view.ShowError(err.Error())
 		return
 	}
-	if p.runs.IsRunning(id) {
+	if p.backend.IsRunning(id) {
 		p.view.ShowError(fmt.Sprintf("%q is running and cannot be deleted.", pair.Name))
 		return
 	}
 	p.view.Confirm("Delete pair", fmt.Sprintf("Delete %q and all its logs?", pair.Name), "Delete", func() {
-		if p.runs.IsRunning(id) {
+		if p.backend.IsRunning(id) {
 			p.view.ShowError(fmt.Sprintf("%q is running and cannot be deleted.", pair.Name))
 			return
 		}
@@ -189,7 +186,7 @@ func (p *MainPresenter) OnLogs(id string) {
 		p.view.ShowError(err.Error())
 		return
 	}
-	p.nav.OpenLogs(NewLogPresenter(p.logs, p.runs, pair))
+	p.nav.OpenLogs(NewLogPresenter(p.logs, p.backend, pair))
 }
 
 func (p *MainPresenter) OnSettings() {
@@ -208,23 +205,18 @@ func (p *MainPresenter) quit(restart bool) {
 	if restart {
 		exit, label = p.nav.Restart, "Restart"
 	}
-	n := p.runs.Active()
-	if n == 0 {
-		p.scheduler.Stop()
-		exit()
-		return
-	}
-	p.view.Confirm(label, fmt.Sprintf("%d run(s) still active. Cancel them and %s?", n, strings.ToLower(label)), label, func() {
-		p.scheduler.Stop()
-		p.runs.CancelAll()
-		// a run leaves Active() only after rclone exited and its log is closed
+	shutdown := func() {
 		go func() {
-			for i := 0; i < 50 && p.runs.Active() > 0; i++ {
-				time.Sleep(100 * time.Millisecond)
-			}
+			p.backend.Shutdown()
 			exit()
 		}()
-	})
+	}
+	n := p.backend.Active()
+	if n == 0 {
+		shutdown()
+		return
+	}
+	p.view.Confirm(label, fmt.Sprintf("%d run(s) still active. Cancel them and %s?", n, strings.ToLower(label)), label, shutdown)
 }
 
 // startRun opens an output tab titled titlePrefix + pair name and runs the pair in the background.
@@ -234,14 +226,14 @@ func (p *MainPresenter) startRun(id string, trigger model.Trigger, titlePrefix s
 		p.view.ShowError(err.Error())
 		return
 	}
-	if p.runs.IsRunning(id) {
+	if p.backend.IsRunning(id) {
 		p.view.SetStatusErr(fmt.Sprintf("%q is already running.", pair.Name))
 		return
 	}
 	out := NewOutputPresenter()
 	p.nav.OpenOutput(id, titlePrefix+pair.Name, out)
 	go func() {
-		out.Finish(p.runs.Run(context.Background(), id, trigger, out))
+		out.Finish(p.backend.Run(context.Background(), id, trigger, out))
 	}()
 }
 
@@ -252,7 +244,7 @@ func (p *MainPresenter) pairSaved(name string) {
 
 // pairsChanged re-registers schedules and refreshes the list after any pair or schedule change.
 func (p *MainPresenter) pairsChanged() {
-	if err := p.scheduler.Reload(); err != nil {
+	if err := p.backend.Reload(); err != nil {
 		p.view.ShowError(fmt.Sprintf("Some schedules could not be loaded:\n%v", err))
 	}
 	p.Refresh()
@@ -283,11 +275,11 @@ func (p *MainPresenter) toItem(pair model.Pair) PairItem {
 		Mode:    string(pair.Mode),
 		Source:  pair.Source.String(),
 		Target:  pair.Target.String(),
-		Running: p.runs.IsRunning(pair.ID),
+		Running: p.backend.IsRunning(pair.ID),
 	}
 	if pair.Schedule.Enabled {
 		item.Schedule = pair.Schedule.Cron
-		if next, ok := p.scheduler.Next(pair.ID); ok {
+		if next, ok := p.backend.Next(pair.ID); ok {
 			item.NextRun = next.Format(nextRunLayout)
 			item.NextRunAt = next
 		}

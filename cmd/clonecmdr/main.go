@@ -47,8 +47,7 @@ func main() {
 		Settings:  settings,
 		UIState:   uiState,
 		Logs:      logs,
-		Runs:      runs,
-		Scheduler: scheduler,
+		Backend:   model.LocalBackend{Runs: runs, Scheduler: scheduler},
 		ConfigDir: paths.ConfigDir,
 		Version:   version,
 	})

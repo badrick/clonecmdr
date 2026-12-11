@@ -14,15 +14,15 @@ import (
 type PairPresenter struct {
 	rclone  model.Rclone
 	pairs   *model.PairStore
-	runs    *model.RunService
+	backend Backend
 	onSaved func(name string)
 
 	id   string // "" = new pair
 	view PairView
 }
 
-func NewPairPresenter(rclone model.Rclone, pairs *model.PairStore, runs *model.RunService, id string, onSaved func(name string)) *PairPresenter {
-	return &PairPresenter{rclone: rclone, pairs: pairs, runs: runs, id: id, onSaved: onSaved}
+func NewPairPresenter(rclone model.Rclone, pairs *model.PairStore, backend Backend, id string, onSaved func(name string)) *PairPresenter {
+	return &PairPresenter{rclone: rclone, pairs: pairs, backend: backend, id: id, onSaved: onSaved}
 }
 
 func (p *PairPresenter) Title() string {
@@ -69,7 +69,7 @@ func (p *PairPresenter) OnDryRun(form PairForm) {
 	out := NewOutputPresenter()
 	out.Attach(p.view.ShowOutput("Dry-run: " + pair.Name))
 	go func() {
-		out.Finish(p.runs.RunDraft(context.Background(), pair, out))
+		out.Finish(p.backend.RunDraft(context.Background(), pair, out))
 	}()
 }
 

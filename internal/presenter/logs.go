@@ -7,17 +7,17 @@ import (
 )
 
 type LogPresenter struct {
-	logs   *model.LogStore
-	runs   *model.RunService
-	pairID string
-	title  string
+	logs    *model.LogStore
+	backend Backend
+	pairID  string
+	title   string
 
 	entries []model.LogEntry
 	view    LogView
 }
 
-func NewLogPresenter(logs *model.LogStore, runs *model.RunService, pair model.Pair) *LogPresenter {
-	return &LogPresenter{logs: logs, runs: runs, pairID: pair.ID, title: "Logs: " + pair.Name}
+func NewLogPresenter(logs *model.LogStore, backend Backend, pair model.Pair) *LogPresenter {
+	return &LogPresenter{logs: logs, backend: backend, pairID: pair.ID, title: "Logs: " + pair.Name}
 }
 
 func (p *LogPresenter) Title() string {
@@ -43,7 +43,7 @@ func (p *LogPresenter) OnRefresh() {
 	}
 	p.entries = entries
 	// only the newest running entry can really be in progress
-	live := p.runs.IsRunning(p.pairID)
+	live := p.backend.IsRunning(p.pairID)
 	items := make([]LogItem, len(entries))
 	for i, e := range entries {
 		status := e.Status
