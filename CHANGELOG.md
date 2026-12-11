@@ -1,3 +1,24 @@
+# [0.3.0](https://github.com/badrick/clonecmdr/compare/v0.2.0...v0.3.0) (2026-12-11)
+
+
+### Bug Fixes
+
+* **ipc:** call OnClosed handler if the connection closed before registration ([33274bd](https://github.com/badrick/clonecmdr/commit/33274bd943876a03f96b00ad00eb49b05dd6d30b))
+* **ipc:** send initial state before any other message to a new UI ([65d8797](https://github.com/badrick/clonecmdr/commit/65d8797bc26b2a68eb6d7261efbac352b5438892))
+
+
+### Features
+
+* **ipc:** add service/UI protocol with server and client ([4e7ae6d](https://github.com/badrick/clonecmdr/commit/4e7ae6d4e6649a81d532cba0e87ef75390572175))
+* **service:** run startup update check in the tray service ([74170b2](https://github.com/badrick/clonecmdr/commit/74170b2fe6493c8fd61d775e128ec731e55e3d2d))
+* split into tray service process and on-demand UI process ([249039b](https://github.com/badrick/clonecmdr/commit/249039b4e5a95e4cfa62e156e805408a69899b74))
+* **ui:** rename Quit to Shut down to distinguish it from closing the window ([9d4c019](https://github.com/badrick/clonecmdr/commit/9d4c0197e89a96678d832b15b03d79422a024e35))
+
+
+### Performance Improvements
+
+* **ui:** fix per-run memory leak by replacing TextGrid with a line list and reusing one output tab per pair ([2d918d1](https://github.com/badrick/clonecmdr/commit/2d918d134bcc0435bd9a91316eb1b31612c06cb0))
+
 # [0.2.0](https://github.com/badrick/clonecmdr/compare/v0.1.0...v0.2.0) (2026-12-11)
 
 
