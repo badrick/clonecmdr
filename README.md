@@ -1,4 +1,4 @@
-# <img src="internal/assets/Icon.png" alt="clonecmdr logo" width="32"> clonecmdr
+# <img src="internal/assets/Icon.png" alt="clonecmdr logo" width="40" align="top"> clonecmdr
 
 A small desktop app written in Go with [Fyne](https://fyne.io) to manage and schedule [rclone](https://rclone.org) copy, sync and bisync jobs.
 Runs on Windows and Linux, lives in the system tray and keeps your files in two places at once.
