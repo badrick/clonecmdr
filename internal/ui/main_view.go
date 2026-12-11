@@ -106,7 +106,7 @@ func newMainView(win fyne.Window, p *presenter.MainPresenter) *MainView {
 		v.tabs.Hide()
 		v.split.Refresh()
 	})
-	v.split = container.NewVSplit(container.NewStack(v.table, v.empty), v.tabs)
+	v.split = container.NewVSplit(container.NewStack(v.table, container.NewCenter(v.empty)), v.tabs)
 	v.split.Offset = 0.6
 	v.status = widgets.NewStatusBar()
 	v.content = container.NewBorder(header, v.status, nil, nil, v.split)
