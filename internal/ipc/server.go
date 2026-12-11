@@ -28,7 +28,8 @@ type Server struct {
 	mu             sync.Mutex
 	ui             *conn // nil when no UI is connected
 	reloadErr      string
-	pendingConfirm int // active runs to confirm once a UI connects; 0 = none
+	pendingConfirm int            // active runs to confirm once a UI connects; 0 = none
+	pendingUpdate  *model.Release // update to offer once a UI connects
 }
 
 func NewServer(ln net.Listener, pairs *model.PairStore, runs *model.RunService, scheduler *model.Scheduler, h ServerHandlers) *Server {
@@ -104,6 +105,19 @@ func (s *Server) ConfirmQuit(active int) {
 	}
 }
 
+// OfferUpdate offers r to the UI once; without a UI it is sent once one connects.
+func (s *Server) OfferUpdate(r model.Release) {
+	s.mu.Lock()
+	ui := s.ui
+	if ui == nil {
+		s.pendingUpdate = &r
+	}
+	s.mu.Unlock()
+	if ui != nil {
+		_ = ui.send(TypeUpdate, 0, r)
+	}
+}
+
 // Exit tells the connected UI to quit.
 func (s *Server) Exit() {
 	s.sendUI(TypeExit, nil)
@@ -133,6 +147,8 @@ func (s *Server) handle(c *conn) {
 	s.ui = c
 	pending := s.pendingConfirm
 	s.pendingConfirm = 0
+	update := s.pendingUpdate
+	s.pendingUpdate = nil
 	s.mu.Unlock()
 	defer func() {
 		s.mu.Lock()
@@ -145,6 +161,9 @@ func (s *Server) handle(c *conn) {
 	_ = c.send(TypeState, 0, s.state())
 	if pending > 0 {
 		_ = c.send(TypeConfirmQuit, 0, ConfirmQuit{Active: pending})
+	}
+	if update != nil {
+		_ = c.send(TypeUpdate, 0, *update)
 	}
 	for {
 		msg, err := c.receive()

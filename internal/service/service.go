@@ -3,6 +3,7 @@ package service
 
 import (
 	"bytes"
+	"context"
 	"image"
 	_ "image/png"
 	"log/slog"
@@ -11,6 +12,7 @@ import (
 	"os/exec"
 	"runtime"
 	"sync"
+	"time"
 
 	"fyne.io/systray"
 	"github.com/fyne-io/image/ico"
@@ -23,7 +25,11 @@ import (
 // UIFlag starts the executable as UI process.
 const UIFlag = "--ui"
 
+const updateCheckTimeout = 15 * time.Second
+
 type Service struct {
+	version   string
+	settings  *model.SettingsStore
 	runs      *model.RunService
 	scheduler *model.Scheduler
 	srv       *ipc.Server
@@ -33,13 +39,13 @@ type Service struct {
 	quitting bool
 }
 
-// New creates the service on the already opened instance socket.
-func New(paths model.Paths, ln net.Listener) *Service {
+// New creates the service on the already opened instance socket; version is compared with the latest release.
+func New(paths model.Paths, ln net.Listener, version string) *Service {
 	pairs := model.NewPairStore(paths.PairsFile)
 	settings := model.NewSettingsStore(paths.SettingsFile)
 	logs := model.NewLogStore(paths.LogDir)
 	runs := model.NewRunService(model.NewRclone(), pairs, settings, logs)
-	s := &Service{runs: runs, scheduler: model.NewScheduler(pairs, runs)}
+	s := &Service{version: version, settings: settings, runs: runs, scheduler: model.NewScheduler(pairs, runs)}
 	s.srv = ipc.NewServer(ln, pairs, runs, s.scheduler, ipc.ServerHandlers{Show: s.showUI, Quit: s.quit})
 	return s
 }
@@ -50,7 +56,31 @@ func (s *Service) Run(openUI bool) {
 	if err := s.srv.StartScheduler(); err != nil {
 		slog.Error("some schedules could not be registered", "err", err)
 	}
+	go s.checkUpdate()
 	systray.Run(func() { s.setupTray(openUI) }, nil)
+}
+
+// checkUpdate cleans up after a previous update and offers a newer release to the UI; errors are only logged.
+func (s *Service) checkUpdate() {
+	if err := model.RemoveOldExecutable(); err != nil {
+		slog.Error("could not remove old executable", "err", err)
+	}
+	if st, err := s.settings.Load(); err != nil || st.DisableUpdateCheck {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
+	defer cancel()
+	release, err := model.LatestRelease(ctx)
+	if err != nil {
+		slog.Error("check for update failed", "err", err)
+		return
+	}
+	if release.AssetURL == "" || !model.NewerVersion(s.version, release.Version) {
+		slog.Info("no update available", "version", s.version, "latest", release.Version)
+		return
+	}
+	slog.Info("update available", "version", s.version, "latest", release.Version)
+	s.srv.OfferUpdate(release)
 }
 
 func (s *Service) setupTray(openUI bool) {

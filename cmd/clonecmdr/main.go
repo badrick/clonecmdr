@@ -53,7 +53,7 @@ func runService(paths model.Paths, openUI bool) {
 		return
 	}
 	slog.Info("clonecmdr started", "version", version, "config", paths.ConfigDir)
-	service.New(paths, ln).Run(openUI)
+	service.New(paths, ln, version).Run(openUI)
 }
 
 func runUI(paths model.Paths) {
@@ -84,6 +84,7 @@ func runUI(paths model.Paths) {
 		mainPresenter.OnQuit()
 	})
 	client.OnClosed(app.Quit)
+	client.OnUpdate(mainPresenter.OfferUpdate)
 	mainPresenter.Start()
 	app.Run()
 	// the service has already exited and freed the socket; the new executable starts as service

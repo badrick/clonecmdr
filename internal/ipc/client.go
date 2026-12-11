@@ -31,8 +31,10 @@ type Client struct {
 	listeners      []model.RunListener
 	onShow         func()
 	onConfirmQuit  func(active int)
+	onUpdate       func(model.Release)
 	onClosed       func()
 	pendingConfirm int
+	pendingUpdate  *model.Release
 	unsavedDrafts  int // dry-runs of unsaved pairs; they send no run events, so state does not count them
 	quitting       bool
 	closed         bool
@@ -86,6 +88,19 @@ func (c *Client) OnConfirmQuit(f func(active int)) {
 	c.mu.Unlock()
 	if pending > 0 {
 		go f(pending)
+	}
+}
+
+// OnUpdate registers the handler for an update found by the service; an offer that
+// arrived before registration is delivered asynchronously.
+func (c *Client) OnUpdate(f func(model.Release)) {
+	c.mu.Lock()
+	c.onUpdate = f
+	pending := c.pendingUpdate
+	c.pendingUpdate = nil
+	c.mu.Unlock()
+	if pending != nil {
+		go f(*pending)
 	}
 }
 
@@ -266,6 +281,20 @@ func (c *Client) dispatch(msg Message) {
 		c.mu.Unlock()
 		if f != nil {
 			f(q.Active)
+		}
+	case TypeUpdate:
+		r, err := decode[model.Release](msg)
+		if err != nil {
+			return
+		}
+		c.mu.Lock()
+		f := c.onUpdate
+		if f == nil {
+			c.pendingUpdate = &r
+		}
+		c.mu.Unlock()
+		if f != nil {
+			f(r)
 		}
 	}
 }

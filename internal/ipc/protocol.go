@@ -26,6 +26,7 @@ const (
 	TypeOutput      = "output"      // svc → UI
 	TypeResult      = "result"      // svc → UI
 	TypeConfirmQuit = "confirmQuit" // svc → UI
+	TypeUpdate      = "update"      // svc → UI, payload model.Release
 	TypeExit        = "exit"        // svc → UI
 )
 

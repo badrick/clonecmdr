@@ -76,14 +76,6 @@ func (p *MainPresenter) Start() {
 		p.view.SetStatus(fmt.Sprintf("Ready. %d pair(s) loaded.", len(pairs)))
 	}
 	go p.checkRclone()
-	go func() {
-		if err := model.RemoveOldExecutable(); err != nil {
-			slog.Error("could not remove old executable", "err", err)
-		}
-	}()
-	if st, err := p.settings.Load(); err == nil && !st.DisableUpdateCheck {
-		p.CheckForUpdate(false)
-	}
 }
 
 func (p *MainPresenter) Refresh() {
@@ -192,7 +184,7 @@ func (p *MainPresenter) OnLogs(id string) {
 func (p *MainPresenter) OnSettings() {
 	p.nav.OpenSettings(NewSettingsPresenter(p.settings, p.pairs, p.logs, p.configDir, func() {
 		p.view.SetStatusOK("Settings saved.")
-	}, func() { p.CheckForUpdate(true) }))
+	}, func() { p.CheckForUpdate() }))
 }
 
 func (p *MainPresenter) OnQuit() {
