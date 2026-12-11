@@ -105,11 +105,15 @@ func (c *Client) OnUpdate(f func(model.Release)) {
 }
 
 // OnClosed registers the handler called once the service sent exit or the connection was lost,
-// unless this client asked for it with Shutdown.
+// unless this client asked for it with Shutdown; if that already happened, it is called asynchronously.
 func (c *Client) OnClosed(f func()) {
 	c.mu.Lock()
-	defer c.mu.Unlock()
 	c.onClosed = f
+	missed := c.closed && !c.quitting
+	c.mu.Unlock()
+	if missed {
+		go f()
+	}
 }
 
 func (c *Client) Start() error {
