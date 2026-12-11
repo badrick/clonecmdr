@@ -42,6 +42,14 @@ func (t *TabContainer) Select(id string) bool {
 	return ok
 }
 
+// SetTitle changes the title of the tab with the given id.
+func (t *TabContainer) SetTitle(id, title string) {
+	if item, ok := t.items[id]; ok {
+		item.Text = title
+		t.tabs.Refresh()
+	}
+}
+
 // SetOnEmpty registers the handler called after the last tab was closed.
 func (t *TabContainer) SetOnEmpty(handler func()) {
 	t.onEmpty = handler

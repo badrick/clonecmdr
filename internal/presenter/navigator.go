@@ -4,7 +4,7 @@ package presenter
 type Navigator interface {
 	OpenPairForm(p *PairPresenter)
 	OpenSchedule(p *SchedulePresenter)
-	OpenOutput(title string, p *OutputPresenter)
+	OpenOutput(pairID, title string, p *OutputPresenter) // reuses the pair's output tab if it is open
 	OpenLogs(p *LogPresenter)
 	OpenSettings(p *SettingsPresenter)
 	Quit()

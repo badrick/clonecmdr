@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"fmt"
-
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/driver"
@@ -27,14 +25,14 @@ type App struct {
 	version      string
 	shortcutList []shortcut
 	// UI thread only:
-	outputN  int    // output tab id counter
-	onEscape func() // cancels the open dialog; nil when none is open
-	onEnter  func() // confirms the open dialog; nil when it has no Enter action
+	outputs  map[string]*OutputView // by pair id; may hold the view of a closed tab until the pair runs again
+	onEscape func()                 // cancels the open dialog; nil when none is open
+	onEnter  func()                 // confirms the open dialog; nil when it has no Enter action
 	restart  bool
 }
 
 func NewApp(mainPresenter *presenter.MainPresenter, version, themeMode string) *App {
-	a := &App{fyne: app.NewWithID(appID), presenter: mainPresenter, version: version}
+	a := &App{fyne: app.NewWithID(appID), presenter: mainPresenter, version: version, outputs: map[string]*OutputView{}}
 	a.fyne.Settings().SetTheme(apptheme.New(apptheme.Parse(themeMode)))
 	a.fyne.SetIcon(assets.Icon)
 	a.win = a.fyne.NewWindow("clonecmdr - " + quotes.RandomTitleQuote())
@@ -104,11 +102,18 @@ func (a *App) OpenSchedule(p *presenter.SchedulePresenter) {
 	p.Attach(v)
 }
 
-func (a *App) OpenOutput(title string, p *presenter.OutputPresenter) {
-	a.outputN++
+func (a *App) OpenOutput(pairID, title string, p *presenter.OutputPresenter) {
+	id := "output:" + pairID
+	if v, ok := a.outputs[pairID]; ok && a.mainView.tabs.Select(id) {
+		v.Clear()
+		a.mainView.tabs.SetTitle(id, title)
+		p.Attach(v)
+		return
+	}
 	v := newOutputView()
+	a.outputs[pairID] = v
 	p.Attach(v)
-	a.mainView.AddTab(fmt.Sprintf("output:%d", a.outputN), title, v.content)
+	a.mainView.AddTab(id, title, v.content)
 }
 
 func (a *App) OpenLogs(p *presenter.LogPresenter) {

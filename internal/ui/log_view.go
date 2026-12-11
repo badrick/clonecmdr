@@ -23,13 +23,12 @@ var logColumns = []widgets.DataTableColumn{
 // LogView implements presenter.LogView: run table on the left, selected log on the right.
 type LogView struct {
 	table   *StatusTable
-	text    *widget.TextGrid
+	text    *lineList
 	content fyne.CanvasObject
 }
 
 func newLogView(p *presenter.LogPresenter) *LogView {
-	v := &LogView{text: widget.NewTextGrid()}
-	v.text.Scroll = fyne.ScrollBoth
+	v := &LogView{text: newLineList()}
 	v.table = newStatusTable(widgets.DataTableConfig{Columns: logColumns, SortColumn: -1})
 	// row keys are the entry indexes
 	v.table.SetOnSelectionChanged(func(key string) {

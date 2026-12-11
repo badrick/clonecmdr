@@ -234,8 +234,12 @@ func (p *MainPresenter) startRun(id string, trigger model.Trigger, titlePrefix s
 		p.view.ShowError(err.Error())
 		return
 	}
+	if p.runs.IsRunning(id) {
+		p.view.SetStatusErr(fmt.Sprintf("%q is already running.", pair.Name))
+		return
+	}
 	out := NewOutputPresenter()
-	p.nav.OpenOutput(titlePrefix+pair.Name, out)
+	p.nav.OpenOutput(id, titlePrefix+pair.Name, out)
 	go func() {
 		out.Finish(p.runs.Run(context.Background(), id, trigger, out))
 	}()

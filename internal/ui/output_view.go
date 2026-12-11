@@ -8,24 +8,28 @@ import (
 
 // OutputView implements presenter.OutputView; closing the tab does not stop the run.
 type OutputView struct {
-	grid    *widget.TextGrid
+	list    *lineList
 	status  *widget.Label
 	content fyne.CanvasObject
 }
 
 func newOutputView() *OutputView {
-	v := &OutputView{grid: widget.NewTextGrid(), status: widget.NewLabel("Running...")}
-	// NewTextGrid defaults to ScrollNone, where ScrollToBottom panics
-	v.grid.Scroll = fyne.ScrollBoth
-	v.content = container.NewBorder(nil, container.NewHBox(v.status), nil, nil, v.grid)
+	v := &OutputView{list: newLineList(), status: widget.NewLabel("Running...")}
+	v.content = container.NewBorder(nil, container.NewHBox(v.status), nil, nil, v.list)
 	return v
 }
 
 func (v *OutputView) Append(lines string) {
 	fyne.Do(func() {
-		v.grid.Append(lines)
-		v.grid.ScrollToBottom()
+		v.list.Append(lines)
+		v.list.ScrollToBottom()
 	})
+}
+
+// Clear resets the view for a new run; call on the UI thread.
+func (v *OutputView) Clear() {
+	v.list.Clear()
+	v.status.SetText("Running...")
 }
 
 func (v *OutputView) Done(summary string) {
