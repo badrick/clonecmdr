@@ -6,7 +6,7 @@ ICON=internal/assets/Icon.png
 # Output Paths
 BUILD_DIR=bin
 WIN_EXE=$(BUILD_DIR)/$(APP_NAME).exe
-LINUX_BIN=$(BUILD_DIR)/$(APP_NAME)-linux
+LINUX_BIN=$(BUILD_DIR)/$(APP_NAME)
 
 # Version baked into the binary via -ldflags -X. CI passes the version computed
 # by semantic-release (make windows VERSION=$APP_VERSION); local builds show "dev".

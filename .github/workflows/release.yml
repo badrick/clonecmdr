@@ -74,7 +74,7 @@ jobs:
           name: clonecmdr-binaries
           path: |
             bin/clonecmdr.exe
-            bin/clonecmdr-linux
+            bin/clonecmdr
           retention-days: 7
 
   # Release with semantic-release: bumps the tag, publishes a GitHub release

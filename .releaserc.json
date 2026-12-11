@@ -21,7 +21,7 @@
                         "label": "clonecmdr-${nextRelease.version}.exe"
                     },
                     {
-                        "path": "bin/clonecmdr-linux",
+                        "path": "bin/clonecmdr",
                         "label": "clonecmdr-${nextRelease.version}-linux-amd64"
                     }
                 ]

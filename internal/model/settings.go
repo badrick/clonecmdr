@@ -3,8 +3,9 @@ package model
 import "sync"
 
 type Settings struct {
-	LogRetention int    `json:"logRetention"` // runs kept per pair, 0 = keep all
-	Theme        string `json:"theme"`        // ui theme mode; "" = default
+	LogRetention       int    `json:"logRetention"`       // runs kept per pair, 0 = keep all
+	Theme              string `json:"theme"`              // ui theme mode; "" = default
+	DisableUpdateCheck bool   `json:"disableUpdateCheck"` // false = check for updates at startup
 }
 
 type SettingsStore struct {

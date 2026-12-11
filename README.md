@@ -61,7 +61,7 @@ The settings dialog has a button to open this folder.
 Requires Go, a C compiler and Fyne's build dependencies (see the [Dockerfile](Dockerfile)); Windows builds cross-compile with MinGW.
 
 ```sh
-make linux     # bin/clonecmdr-linux
+make linux     # bin/clonecmdr
 make windows   # bin/clonecmdr.exe
 make all       # both
 ```
