@@ -11,7 +11,8 @@ import (
 const appLogMaxSize = 5 << 20
 
 // OpenAppLog rotates and opens the app log, installs it as slog default and as crash output for panics.
-func OpenAppLog(path string) (io.Closer, error) {
+// proc tags every line, since the service and the UI process share the file.
+func OpenAppLog(path, proc string) (io.Closer, error) {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}
@@ -23,7 +24,7 @@ func OpenAppLog(path string) (io.Closer, error) {
 		return nil, err
 	}
 	// file first: io.MultiWriter stops at the first failing writer, and stderr is invalid in the Windows GUI build
-	slog.SetDefault(slog.New(slog.NewTextHandler(io.MultiWriter(f, os.Stderr), nil)))
+	slog.SetDefault(slog.New(slog.NewTextHandler(io.MultiWriter(f, os.Stderr), nil)).With("proc", proc))
 	if err := debug.SetCrashOutput(f, debug.CrashOptions{}); err != nil {
 		slog.Error("could not set crash output", "err", err)
 	}

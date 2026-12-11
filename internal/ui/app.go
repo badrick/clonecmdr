@@ -4,7 +4,6 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/driver"
-	"fyne.io/fyne/v2/driver/desktop"
 	fynetooltip "github.com/dweymouth/fyne-tooltip"
 
 	"clonecmdr/internal/assets"
@@ -17,6 +16,7 @@ import (
 const appID = "clonecmdr"
 
 // App owns the fyne app and main window and implements presenter.Navigator.
+// Closing the window quits the UI process; the service keeps running in the tray.
 type App struct {
 	fyne         fyne.App
 	win          fyne.Window
@@ -46,17 +46,6 @@ func NewApp(mainPresenter *presenter.MainPresenter, version, themeMode string) *
 	a.win.SetContent(fynetooltip.AddWindowToolTipLayer(a.mainView.content, a.win.Canvas()))
 	a.shortcutList = a.shortcuts()
 	a.registerShortcuts()
-
-	if desk, ok := a.fyne.(desktop.App); ok {
-		desk.SetSystemTrayIcon(assets.Icon)
-		desk.SetSystemTrayMenu(fyne.NewMenu("clonecmdr",
-			fyne.NewMenuItem("Show", a.Show),
-			&fyne.MenuItem{Label: "Quit", IsQuit: true, Action: mainPresenter.OnQuit},
-		))
-		a.win.SetCloseIntercept(a.win.Hide)
-	} else {
-		a.win.SetCloseIntercept(mainPresenter.OnQuit)
-	}
 	return a
 }
 

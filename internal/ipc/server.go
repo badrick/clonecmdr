@@ -93,12 +93,15 @@ func (s *Server) ShowUI() bool {
 
 // ConfirmQuit asks the UI to confirm cancelling active runs; without a UI it is sent once one connects.
 func (s *Server) ConfirmQuit(active int) {
-	if s.sendUI(TypeConfirmQuit, ConfirmQuit{Active: active}) {
-		return
-	}
 	s.mu.Lock()
-	s.pendingConfirm = active
+	ui := s.ui
+	if ui == nil {
+		s.pendingConfirm = active
+	}
 	s.mu.Unlock()
+	if ui != nil {
+		_ = ui.send(TypeConfirmQuit, 0, ConfirmQuit{Active: active})
+	}
 }
 
 // Exit tells the connected UI to quit.

@@ -116,13 +116,13 @@ func InstallUpdate(ctx context.Context, release Release) error {
 	return nil
 }
 
-// StartExecutable starts the executable with the current arguments; the caller quits afterwards.
-func StartExecutable() error {
+// StartExecutable starts the executable with args; the caller quits afterwards.
+func StartExecutable(args ...string) error {
 	executable, err := executablePath()
 	if err != nil {
 		return err
 	}
-	if err := exec.Command(executable, os.Args[1:]...).Start(); err != nil {
+	if err := exec.Command(executable, args...).Start(); err != nil {
 		return fmt.Errorf("start new executable: %w", err)
 	}
 	return nil

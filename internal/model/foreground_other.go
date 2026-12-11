@@ -2,4 +2,4 @@
 
 package model
 
-func allowForeground() {}
+func AllowForeground() {}

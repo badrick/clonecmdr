@@ -7,7 +7,7 @@ import (
 )
 
 //go:embed Icon.png
-var iconPNG []byte
+var IconPNG []byte
 
 // Icon is the app / window icon, embedded from Icon.png at build time.
-var Icon fyne.Resource = fyne.NewStaticResource("Icon.png", iconPNG)
+var Icon fyne.Resource = fyne.NewStaticResource("Icon.png", IconPNG)

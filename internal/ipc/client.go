@@ -34,6 +34,7 @@ type Client struct {
 	onClosed       func()
 	pendingConfirm int
 	unsavedDrafts  int // dry-runs of unsaved pairs; they send no run events, so state does not count them
+	quitting       bool
 	closed         bool
 }
 
@@ -76,7 +77,7 @@ func (c *Client) OnShow(f func()) {
 }
 
 // OnConfirmQuit registers the handler for a tray Quit with active runs; a request that
-// arrived before registration is delivered now.
+// arrived before registration is delivered asynchronously, like every other callback.
 func (c *Client) OnConfirmQuit(f func(active int)) {
 	c.mu.Lock()
 	c.onConfirmQuit = f
@@ -84,11 +85,12 @@ func (c *Client) OnConfirmQuit(f func(active int)) {
 	c.pendingConfirm = 0
 	c.mu.Unlock()
 	if pending > 0 {
-		f(pending)
+		go f(pending)
 	}
 }
 
-// OnClosed registers the handler called once the service sent exit or the connection was lost.
+// OnClosed registers the handler called once the service sent exit or the connection was lost,
+// unless this client asked for it with Shutdown.
 func (c *Client) OnClosed(f func()) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -155,6 +157,9 @@ func (c *Client) Next(pairID string) (time.Time, bool) {
 
 // Shutdown asks the service to quit and waits until it confirmed with exit.
 func (c *Client) Shutdown() {
+	c.mu.Lock()
+	c.quitting = true
+	c.mu.Unlock()
 	if err := c.c.send(TypeQuit, 0, nil); err != nil {
 		return
 	}
@@ -276,6 +281,10 @@ func (c *Client) shutdown() {
 	calls := c.calls
 	c.calls = map[int64]*call{}
 	onClosed := c.onClosed
+	if c.quitting {
+		// the caller of Shutdown exits the app itself
+		onClosed = nil
+	}
 	c.mu.Unlock()
 	for _, cl := range calls {
 		cl.done <- NewRunError(errConnectionLost)
