@@ -36,10 +36,6 @@ type Message struct {
 	Payload json.RawMessage `json:"payload,omitempty"`
 }
 
-type Hello struct {
-	PID int `json:"pid"`
-}
-
 type RunRequest struct {
 	PairID  string        `json:"pairID"`
 	Trigger model.Trigger `json:"trigger"`

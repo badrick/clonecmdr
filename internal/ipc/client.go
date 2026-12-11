@@ -5,7 +5,6 @@ import (
 	"errors"
 	"io"
 	"net"
-	"os"
 	"slices"
 	"sync"
 	"time"
@@ -52,7 +51,7 @@ func Dial(path string) (*Client, error) {
 		return nil, err
 	}
 	c := &Client{c: newConn(nc), exited: make(chan struct{}), calls: map[int64]*call{}}
-	if err := c.c.send(TypeHello, 0, Hello{PID: os.Getpid()}); err != nil {
+	if err := c.c.send(TypeHello, 0, nil); err != nil {
 		nc.Close()
 		return nil, err
 	}

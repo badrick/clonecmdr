@@ -164,7 +164,12 @@ func (s *Service) quit() {
 	s.quitting = true
 	s.mu.Unlock()
 	slog.Info("clonecmdr service quitting")
-	model.LocalBackend{Runs: s.runs, Scheduler: s.scheduler}.Shutdown()
+	s.scheduler.Stop()
+	s.runs.CancelAll()
+	// a run leaves Active() only after rclone exited and its log is closed
+	for i := 0; i < 50 && s.runs.Active() > 0; i++ {
+		time.Sleep(100 * time.Millisecond)
+	}
 	// close before Exit, so a UI restarting after an update finds the socket free
 	_ = s.srv.Close()
 	s.srv.Exit()
