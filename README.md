@@ -35,6 +35,21 @@ clonecmdr runs as two processes of the same executable:
 - `clonecmdr --tray` starts only the service without opening the window, e.g. for autostart.
 - The processes talk over the socket `clonecmdr.sock` in the config dir.
 
+### Autostart
+
+Start the service with `--tray` at login, so schedules run without opening the window:
+
+- **Windows**: press `Win+R`, enter `shell:startup`, and create a shortcut there with the target `"C:\path\to\clonecmdr.exe" --tray`.
+- **Linux** (desktops following the XDG autostart spec): create `~/.config/autostart/clonecmdr.desktop`:
+
+  ```ini
+  [Desktop Entry]
+  Type=Application
+  Name=clonecmdr
+  Exec=/path/to/clonecmdr --tray
+  X-GNOME-Autostart-enabled=true
+  ```
+
 ## Keyboard shortcuts
 
 | Keys | Action |
