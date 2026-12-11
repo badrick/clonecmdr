@@ -139,16 +139,23 @@ func (s *Server) handle(c *conn) {
 		return
 	}
 
+	st := s.state()
 	s.mu.Lock()
 	if s.ui != nil {
 		// a newer UI replaces a stale one
 		s.ui.close()
 	}
 	s.ui = c
-	pending := s.pendingConfirm
-	s.pendingConfirm = 0
-	update := s.pendingUpdate
-	s.pendingUpdate = nil
+	// sent under the lock, so no other message reaches the UI before its first state
+	_ = c.send(TypeState, 0, st)
+	if s.pendingConfirm > 0 {
+		_ = c.send(TypeConfirmQuit, 0, ConfirmQuit{Active: s.pendingConfirm})
+		s.pendingConfirm = 0
+	}
+	if s.pendingUpdate != nil {
+		_ = c.send(TypeUpdate, 0, *s.pendingUpdate)
+		s.pendingUpdate = nil
+	}
 	s.mu.Unlock()
 	defer func() {
 		s.mu.Lock()
@@ -158,13 +165,6 @@ func (s *Server) handle(c *conn) {
 		s.mu.Unlock()
 	}()
 
-	_ = c.send(TypeState, 0, s.state())
-	if pending > 0 {
-		_ = c.send(TypeConfirmQuit, 0, ConfirmQuit{Active: pending})
-	}
-	if update != nil {
-		_ = c.send(TypeUpdate, 0, *update)
-	}
 	for {
 		msg, err := c.receive()
 		if err != nil {
