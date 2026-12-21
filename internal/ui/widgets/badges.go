@@ -44,10 +44,6 @@ func (b *Badges) SetItems(items []Badge) {
 	b.rebuild()
 }
 
-func (b *Badges) Items() []Badge {
-	return b.items
-}
-
 func (b *Badges) CreateRenderer() fyne.WidgetRenderer {
 	return widget.NewSimpleRenderer(b.box)
 }
