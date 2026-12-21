@@ -134,6 +134,9 @@ func FormatFlag(def FlagDef, value string) (string, error) {
 	if strings.ContainsAny(value, "\r\n") {
 		return "", fmt.Errorf("%s: the value must be a single line.", def.Name)
 	}
+	if strings.HasPrefix(value, "-") {
+		return "", fmt.Errorf("%s: the value must not start with \"-\".", def.Name)
+	}
 	var ok bool
 	switch def.Value {
 	case ValueInt:
