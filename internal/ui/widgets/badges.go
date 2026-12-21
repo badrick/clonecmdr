@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
 	"fyne.io/fyne/v2/container"
+	"fyne.io/fyne/v2/driver/desktop"
 	"fyne.io/fyne/v2/layout"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
@@ -49,6 +50,7 @@ func (b *Badges) CreateRenderer() fyne.WidgetRenderer {
 }
 
 func (b *Badges) rebuild() {
+	rowHeight := widget.NewLabel(b.empty).MinSize().Height
 	if len(b.items) == 0 {
 		hint := widget.NewLabel(b.empty)
 		hint.Importance = widget.LowImportance
@@ -56,7 +58,11 @@ func (b *Badges) rebuild() {
 	} else {
 		objs := make([]fyne.CanvasObject, len(b.items))
 		for i, item := range b.items {
-			objs[i] = b.chip(i, item)
+			objs[i] = newChip(item, rowHeight, func() {
+				if b.OnRemoved != nil {
+					b.OnRemoved(i)
+				}
+			})
 		}
 		b.box.Objects = objs
 	}
@@ -67,24 +73,112 @@ func (b *Badges) rebuild() {
 	}
 }
 
-func (b *Badges) chip(index int, item Badge) fyne.CanvasObject {
-	bg := canvas.NewRectangle(theme.Color(theme.ColorNameInputBackground))
-	if item.Warning {
-		r, g, bl, _ := theme.Color(theme.ColorNameWarning).RGBA()
-		bg.FillColor = color.NRGBA{R: uint8(r >> 8), G: uint8(g >> 8), B: uint8(bl >> 8), A: 0x50}
-	}
-	bg.CornerRadius = theme.InputRadiusSize()
+// chip is a compact pill with caption-size text and a remove icon.
+type chip struct {
+	ttwidget.ToolTipWidget
+	item      Badge
+	rowHeight float32 // the pill is centered in a row of at least this height
+	onRemove  func()
+}
 
-	label := ttwidget.NewLabelWithStyle(item.Text, fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
-	if item.Tooltip != "" {
-		label.SetToolTip(item.Tooltip)
+func newChip(item Badge, rowHeight float32, onRemove func()) *chip {
+	c := &chip{item: item, rowHeight: rowHeight, onRemove: onRemove}
+	c.ExtendBaseWidget(c)
+	c.SetToolTip(item.Tooltip)
+	return c
+}
+
+func (c *chip) CreateRenderer() fyne.WidgetRenderer {
+	r := &chipRenderer{
+		chip:   c,
+		bg:     canvas.NewRectangle(color.Transparent),
+		text:   canvas.NewText(c.item.Text, color.Transparent),
+		remove: newTapIcon(theme.CancelIcon(), c.onRemove),
 	}
-	remove := NewButton(theme.CancelIcon(), "Remove")
-	remove.Importance = widget.LowImportance
-	remove.OnTapped = func() {
-		if b.OnRemoved != nil {
-			b.OnRemoved(index)
-		}
+	r.text.TextStyle = fyne.TextStyle{Monospace: true}
+	r.Refresh()
+	return r
+}
+
+type chipRenderer struct {
+	chip   *chip
+	bg     *canvas.Rectangle
+	text   *canvas.Text
+	remove *tapIcon
+}
+
+func (r *chipRenderer) padding() (h, v, gap float32) {
+	p := theme.Padding()
+	return 2 * p, p, p
+}
+
+func (r *chipRenderer) iconSize() float32 {
+	return r.text.TextSize
+}
+
+func (r *chipRenderer) MinSize() fyne.Size {
+	h, v, gap := r.padding()
+	t := r.text.MinSize()
+	return fyne.NewSize(h+t.Width+gap+r.iconSize()+h*3/4, fyne.Max(t.Height+2*v, r.chip.rowHeight))
+}
+
+func (r *chipRenderer) Layout(size fyne.Size) {
+	h, v, gap := r.padding()
+	t := r.text.MinSize()
+	pill := t.Height + 2*v
+	r.bg.Move(fyne.NewPos(0, (size.Height-pill)/2))
+	r.bg.Resize(fyne.NewSize(size.Width, pill))
+	r.bg.CornerRadius = pill / 2
+	r.text.Move(fyne.NewPos(h, (size.Height-t.Height)/2))
+	r.text.Resize(t)
+	icon := r.iconSize()
+	r.remove.Move(fyne.NewPos(h+t.Width+gap, (size.Height-icon)/2))
+	r.remove.Resize(fyne.NewSquareSize(icon))
+}
+
+func (r *chipRenderer) Refresh() {
+	fill := theme.Color(theme.ColorNamePrimary)
+	if r.chip.item.Warning {
+		fill = theme.Color(theme.ColorNameWarning)
 	}
-	return container.NewStack(bg, container.NewHBox(label, remove))
+	cr, cg, cb, _ := fill.RGBA()
+	r.bg.FillColor = color.NRGBA{R: uint8(cr >> 8), G: uint8(cg >> 8), B: uint8(cb >> 8), A: 0x40}
+	r.text.Color = theme.Color(theme.ColorNameForeground)
+	r.text.TextSize = theme.CaptionTextSize()
+	r.bg.Refresh()
+	r.text.Refresh()
+	r.remove.Refresh()
+}
+
+func (r *chipRenderer) Objects() []fyne.CanvasObject {
+	return []fyne.CanvasObject{r.bg, r.text, r.remove}
+}
+
+func (r *chipRenderer) Destroy() {}
+
+// tapIcon is an icon without button chrome that calls onTapped.
+type tapIcon struct {
+	widget.BaseWidget
+	icon     fyne.Resource
+	onTapped func()
+}
+
+func newTapIcon(icon fyne.Resource, onTapped func()) *tapIcon {
+	t := &tapIcon{icon: icon, onTapped: onTapped}
+	t.ExtendBaseWidget(t)
+	return t
+}
+
+func (t *tapIcon) Tapped(*fyne.PointEvent) {
+	if t.onTapped != nil {
+		t.onTapped()
+	}
+}
+
+func (t *tapIcon) Cursor() desktop.Cursor {
+	return desktop.PointerCursor
+}
+
+func (t *tapIcon) CreateRenderer() fyne.WidgetRenderer {
+	return widget.NewSimpleRenderer(widget.NewIcon(t.icon))
 }
