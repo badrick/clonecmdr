@@ -34,6 +34,7 @@ clonecmdr runs as two processes of the same executable:
 - *Shut down* in the window or in the tray ends both. With active runs you are asked first (shutting down from the tray opens the window for that).
 - `clonecmdr --tray` starts only the service without opening the window, e.g. for autostart.
 - The processes talk over the socket `clonecmdr.sock` in the config dir.
+- **Linux**: the service creates `~/.local/share/applications/clonecmdr.desktop` (and its icon) at startup, so clonecmdr shows up in the app menu/search; launching it again opens the window. Closing the window shows a notification that the service keeps running. GNOME hides tray icons by default; install the *AppIndicator and KStatusNotifierItem Support* extension to see it.
 
 ### Autostart
 

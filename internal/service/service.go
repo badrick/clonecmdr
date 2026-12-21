@@ -57,6 +57,11 @@ func (s *Service) Run(openUI bool) {
 		slog.Error("some schedules could not be registered", "err", err)
 	}
 	go s.checkUpdate()
+	go func() {
+		if err := model.InstallDesktopEntry(assets.IconPNG); err != nil {
+			slog.Error("could not install desktop entry", "err", err)
+		}
+	}()
 	systray.Run(func() { s.setupTray(openUI) }, nil)
 }
 

@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"runtime"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/driver"
@@ -38,6 +40,13 @@ func NewApp(mainPresenter *presenter.MainPresenter, version, themeMode string) *
 	a.win = a.fyne.NewWindow("clonecmdr - " + quotes.RandomTitleQuote())
 	a.win.Resize(fyne.NewSize(1100, 600))
 	a.fyne.Lifecycle().SetOnStarted(a.maximize)
+	if runtime.GOOS == "linux" {
+		// GNOME hides the tray icon, so tell the user the service is still there
+		a.win.SetCloseIntercept(func() {
+			a.fyne.SendNotification(fyne.NewNotification("clonecmdr", "Still running in the background. Open clonecmdr again to show the window."))
+			a.win.Close()
+		})
+	}
 
 	a.mainView = newMainView(a.win, mainPresenter)
 	a.mainView.showError, a.mainView.confirm = a.showError, a.confirm
