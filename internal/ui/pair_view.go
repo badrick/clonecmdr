@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -27,8 +28,8 @@ type PairView struct {
 	source     *endpointInput
 	target     *endpointInput
 	flags      *widgets.EscapeEntry
-	includes   *widgets.EscapeEntry
-	excludes   *widgets.EscapeEntry
+	includes   *patternInput
+	excludes   *patternInput
 	resync     *widget.Check
 	validation *widget.Label
 }
@@ -41,8 +42,12 @@ func newPairView(win fyne.Window, p *presenter.PairPresenter) *PairView {
 	v.source = newEndpointInput(win, v.cancel)
 	v.target = newEndpointInput(win, v.cancel)
 	v.flags = newLinesEntry("--checksum\n--transfers 8", v.cancel)
-	v.includes = newLinesEntry("*.jpg", v.cancel)
-	v.excludes = newLinesEntry("*.tmp\n.cache/**", v.cancel)
+	v.includes = newPatternInput("No includes", "*.jpg", v.cancel, v.setValidation, func(s string) (string, error) {
+		return p.OnAddPattern(v.includes.patterns, v.excludes.patterns, s)
+	})
+	v.excludes = newPatternInput("No excludes", ".cache/**", v.cancel, v.setValidation, func(s string) (string, error) {
+		return p.OnAddPattern(v.excludes.patterns, v.includes.patterns, s)
+	})
 	v.resync = widget.NewCheck("Resync on next run (required for the first bisync run)", nil)
 	v.validation = widget.NewLabel("")
 	v.validation.Importance = widget.DangerImportance
@@ -54,8 +59,8 @@ func newPairView(win fyne.Window, p *presenter.PairPresenter) *PairView {
 		widget.NewFormItem("Source", v.source.content),
 		widget.NewFormItem("Target", v.target.content),
 		widget.NewFormItem("Flags", v.flags),
-		widget.NewFormItem("Include", v.includes),
-		widget.NewFormItem("Exclude", v.excludes),
+		widget.NewFormItem("Include", v.includes.content),
+		widget.NewFormItem("Exclude", v.excludes.content),
 		widget.NewFormItem("", v.resync),
 	)
 	buttons := container.NewHBox(
@@ -83,8 +88,8 @@ func (v *PairView) SetForm(f presenter.PairForm) {
 		v.source.set(f.SourceRemote, f.SourcePath)
 		v.target.set(f.TargetRemote, f.TargetPath)
 		v.flags.SetText(strings.Join(f.Flags, "\n"))
-		v.includes.SetText(strings.Join(f.Includes, "\n"))
-		v.excludes.SetText(strings.Join(f.Excludes, "\n"))
+		v.includes.set(f.Includes)
+		v.excludes.set(f.Excludes)
 		v.resync.SetChecked(f.Resync)
 	})
 }
@@ -105,7 +110,11 @@ func (v *PairView) SetResyncChecked(checked bool) {
 }
 
 func (v *PairView) ShowValidation(msg string) {
-	fyne.Do(func() { v.validation.SetText(msg) })
+	fyne.Do(func() { v.setValidation(msg) })
+}
+
+func (v *PairView) setValidation(msg string) {
+	v.validation.SetText(msg)
 }
 
 // ShowOutput opens a dialog with a fresh output view; closing it does not stop the dry-run.
@@ -135,8 +144,8 @@ func (v *PairView) form() presenter.PairForm {
 		TargetRemote: v.target.remote.Selected,
 		TargetPath:   v.target.path.Text,
 		Flags:        nonEmptyLines(v.flags.Text),
-		Includes:     nonEmptyLines(v.includes.Text),
-		Excludes:     nonEmptyLines(v.excludes.Text),
+		Includes:     v.includes.patterns,
+		Excludes:     v.excludes.patterns,
 		Resync:       v.resync.Checked,
 	}
 }
@@ -196,4 +205,45 @@ func nonEmptyLines(text string) []string {
 		}
 	}
 	return lines
+}
+
+// patternInput is a badge list of include/exclude patterns with an entry to add one.
+type patternInput struct {
+	badges   *widgets.Badges
+	entry    *widgets.EscapeEntry
+	patterns []string
+	content  fyne.CanvasObject
+}
+
+func newPatternInput(empty, placeholder string, onEscape func(), showError func(string), add func(string) (string, error)) *patternInput {
+	in := &patternInput{badges: widgets.NewBadges(empty), entry: widgets.NewEscapeEntry()}
+	in.entry.OnEscape = onEscape
+	in.entry.SetPlaceHolder(placeholder)
+	submit := func() {
+		pattern, err := add(in.entry.Text)
+		if err != nil {
+			showError(err.Error())
+			return
+		}
+		showError("")
+		in.entry.SetText("")
+		in.set(append(slices.Clone(in.patterns), pattern))
+	}
+	in.entry.OnSubmitted = func(string) { submit() }
+	in.badges.OnRemoved = func(i int) {
+		in.set(slices.Delete(slices.Clone(in.patterns), i, i+1))
+	}
+	addButton := widgets.NewButton(theme.ContentAddIcon(), "Add pattern")
+	addButton.OnTapped = submit
+	in.content = container.NewVBox(in.badges, container.NewBorder(nil, nil, nil, addButton, in.entry))
+	return in
+}
+
+func (in *patternInput) set(patterns []string) {
+	in.patterns = patterns
+	items := make([]widgets.Badge, len(patterns))
+	for i, p := range patterns {
+		items[i] = widgets.Badge{Text: p}
+	}
+	in.badges.SetItems(items)
 }
