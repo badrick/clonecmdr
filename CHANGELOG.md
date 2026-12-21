@@ -1,3 +1,22 @@
+# [0.4.0](https://github.com/badrick/clonecmdr/compare/v0.3.0...v0.4.0) (2026-12-21)
+
+
+### Bug Fixes
+
+* **presenter:** allow --max-delete 0 ([a5089a5](https://github.com/badrick/clonecmdr/commit/a5089a569b1eff52565d29119a19e6a55cfcef42))
+* **presenter:** reject flag values starting with a dash ([1370ad7](https://github.com/badrick/clonecmdr/commit/1370ad73fa95f933fd79007b49f90d845575134b))
+* **ui:** relayout pair form when badge rows wrap ([8b7f835](https://github.com/badrick/clonecmdr/commit/8b7f835776c95fdfa712e4a7d8e871f49945b45d))
+
+
+### Features
+
+* **linux:** install desktop entry and notify when window closes ([7813c84](https://github.com/badrick/clonecmdr/commit/7813c845fdd2bea45439dcf8cf53b48bda5fd5d7))
+* **presenter:** add rclone flag catalog with typed value validation ([96b053b](https://github.com/badrick/clonecmdr/commit/96b053b83dcb7311ca22cfcdc36c6169fed49db3))
+* **settings:** add ui scale setting ([9d90ad0](https://github.com/badrick/clonecmdr/commit/9d90ad0a6783a6611c149e2d6f5ab68510a6b2f5))
+* **ui:** pick rclone flags from a catalog and show them as removable badges ([f7c8a06](https://github.com/badrick/clonecmdr/commit/f7c8a06e1012be2a1ae610302dabb2db69dac672))
+* **ui:** show include/exclude patterns as removable badges ([17e9426](https://github.com/badrick/clonecmdr/commit/17e942676b655c8a0f7bdab38b0b307d8dd45903))
+* **ui:** show the flag picker as a table ([32b99d2](https://github.com/badrick/clonecmdr/commit/32b99d27c9fac0cc6a7e512a2eff0bb5e753539c))
+
 # [0.3.0](https://github.com/badrick/clonecmdr/compare/v0.2.0...v0.3.0) (2026-12-11)
 
 
