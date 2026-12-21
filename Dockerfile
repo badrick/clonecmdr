@@ -8,7 +8,7 @@
 # Keep the golang tag in sync with the `go` directive in go.mod.
 # Debian (glibc) so the Linux binary runs on common distros; trixie because
 # bookworm has no upx-ucl package.
-FROM golang:1.27.3-trixie
+FROM golang:1.27.5-trixie
 
 # gcc-mingw-w64-x86-64 provides x86_64-w64-mingw32-gcc for the Windows CGO
 # cross-compile; gcc + libgl1-mesa-dev + xorg-dev + libwayland-dev +

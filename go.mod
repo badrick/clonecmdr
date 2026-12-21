@@ -1,9 +1,9 @@
 module clonecmdr
 
-go 1.27.3
+go 1.27.5
 
 require (
-	fyne.io/fyne/v2 v2.8.4
+	fyne.io/fyne/v2 v2.8.5
 	fyne.io/systray v1.12.3-0.20260810170012-af4e8e793ec4
 	github.com/dweymouth/fyne-tooltip v0.5.0
 	github.com/fyne-io/image v0.1.1
