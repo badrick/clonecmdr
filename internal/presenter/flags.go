@@ -28,6 +28,7 @@ type FlagDef struct {
 	Value       FlagValue
 	Options     []string // ValueChoice only
 	Default     string   // prefilled in the value input
+	AllowZero   bool     // ValueInt only
 	Description string
 	Modes       []model.Mode // nil = all modes
 }
@@ -87,7 +88,7 @@ var FlagCatalog = []FlagDef{
 	{Name: "--links", Description: "Copy symlinks as .rclonelink files instead of following them (local paths only)."},
 	{Name: "--log-level", Value: ValueChoice, Options: []string{"DEBUG", "INFO", "NOTICE", "ERROR"}, Default: "INFO", Description: "How much rclone writes to the output. INFO is used when not set."},
 	{Name: "--max-age", Value: ValueDuration, Default: "7d", Description: "Only transfer files younger than this (e.g. 7d, 12h)."},
-	{Name: "--max-delete", Value: ValueInt, Default: "100", Description: "Abort if more than this number of files would be deleted. Protects against accidental mass deletion."},
+	{Name: "--max-delete", Value: ValueInt, Default: "100", AllowZero: true, Description: "Abort if more than this number of files would be deleted (0 = never delete). Protects against accidental mass deletion."},
 	{Name: "--max-lock", Value: ValueDuration, Default: "2m", Description: "Consider a bisync lock file older than this as stale and ignore it.", Modes: bisyncOnly},
 	{Name: "--max-size", Value: ValueSize, Default: "100M", Description: "Only transfer files smaller than this (e.g. 100M, 1.5G)."},
 	{Name: "--min-age", Value: ValueDuration, Default: "1h", Description: "Only transfer files older than this (e.g. 1h, 2d)."},
@@ -141,7 +142,7 @@ func FormatFlag(def FlagDef, value string) (string, error) {
 	switch def.Value {
 	case ValueInt:
 		n, err := strconv.Atoi(value)
-		ok = err == nil && n > 0
+		ok = err == nil && (n > 0 || n == 0 && def.AllowZero)
 	case ValueSize:
 		ok = sizeRe.MatchString(value)
 	case ValueDuration:

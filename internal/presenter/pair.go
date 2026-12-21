@@ -185,4 +185,3 @@ func remoteName(e model.Endpoint) string {
 	}
 	return e.Remote
 }
-
