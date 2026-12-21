@@ -26,6 +26,7 @@ type SettingsView struct {
 	content    fyne.CanvasObject
 	footer     fyne.CanvasObject
 	theme      *widget.Select
+	scale      *widget.Select
 	retention  *widgets.EscapeEntry
 	updates    *widget.Check
 	validation *widget.Label
@@ -36,22 +37,27 @@ func newSettingsView(p *presenter.SettingsPresenter, version string, shortcuts [
 	v.theme = widget.NewSelect(apptheme.Labels(), func(label string) {
 		applyTheme(string(apptheme.ModeFromLabel(label)))
 	})
+	v.scale = widget.NewSelect(scaleLabels(), func(label string) {
+		applyScale(scaleFromLabel(label))
+	})
 	v.retention.OnEscape = v.cancel
 	v.validation.Importance = widget.DangerImportance
 	v.validation.Wrapping = fyne.TextWrapWord
 	form := widget.NewForm(
 		widget.NewFormItem("Theme", v.theme),
+		widget.NewFormItem("Scale", v.scale),
 		widget.NewFormItem("Logs kept per pair", v.retention),
 		widget.NewFormItem("Updates", v.updates),
 	)
-	form.Items[1].HintText = "0 = keep all"
+	form.Items[1].HintText = "on top of the system scaling"
+	form.Items[2].HintText = "0 = keep all"
 	v.footer = container.NewHBox(
 		widget.NewButtonWithIcon("Open config folder", theme.FolderOpenIcon(), p.OnOpenConfigFolder),
 		widget.NewButtonWithIcon("Check for updates", theme.DownloadIcon(), p.OnCheckUpdate),
 		layout.NewSpacer(),
 		widget.NewButton("Cancel", v.cancel),
 		&widget.Button{Text: "Save", Icon: theme.DocumentSaveIcon(), Importance: widget.HighImportance, OnTapped: func() {
-			p.OnSave(presenter.SettingsForm{LogRetention: v.retention.Text, Theme: string(apptheme.ModeFromLabel(v.theme.Selected)), CheckUpdates: v.updates.Checked})
+			p.OnSave(presenter.SettingsForm{LogRetention: v.retention.Text, Theme: string(apptheme.ModeFromLabel(v.theme.Selected)), CheckUpdates: v.updates.Checked, Scale: scaleFromLabel(v.scale.Selected)})
 		}},
 	)
 	icon := canvas.NewImageFromResource(assets.Icon)
@@ -72,6 +78,7 @@ func newSettingsView(p *presenter.SettingsPresenter, version string, shortcuts [
 func (v *SettingsView) SetForm(f presenter.SettingsForm) {
 	fyne.Do(func() {
 		v.theme.SetSelected(apptheme.Label(apptheme.Parse(f.Theme)))
+		v.scale.SetSelected(scaleLabel(f.Scale))
 		v.retention.SetText(f.LogRetention)
 		v.updates.SetChecked(f.CheckUpdates)
 	})
@@ -91,6 +98,10 @@ func (v *SettingsView) OpenFolder(path string) error {
 
 func (v *SettingsView) ApplyTheme(mode string) {
 	fyne.Do(func() { applyTheme(mode) })
+}
+
+func (v *SettingsView) ApplyScale(percent int) {
+	fyne.Do(func() { applyScale(percent) })
 }
 
 func (v *SettingsView) Close() {

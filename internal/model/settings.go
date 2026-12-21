@@ -6,6 +6,7 @@ type Settings struct {
 	LogRetention       int    `json:"logRetention"`       // runs kept per pair, 0 = keep all
 	Theme              string `json:"theme"`              // ui theme mode; "" = default
 	DisableUpdateCheck bool   `json:"disableUpdateCheck"` // false = check for updates at startup
+	Scale              int    `json:"scale,omitempty"`    // ui scale in percent on top of the system scaling; 0 = 100
 }
 
 type SettingsStore struct {

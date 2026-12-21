@@ -77,7 +77,7 @@ func runUI(paths model.Paths) {
 	if err != nil {
 		slog.Error("could not load settings", "err", err)
 	}
-	app := ui.NewApp(mainPresenter, version, st.Theme)
+	app := ui.NewApp(mainPresenter, version, st.Theme, st.Scale)
 	client.OnShow(app.Show)
 	client.OnConfirmQuit(func(int) {
 		app.Show()

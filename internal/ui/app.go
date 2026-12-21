@@ -33,7 +33,8 @@ type App struct {
 	restart  bool
 }
 
-func NewApp(mainPresenter *presenter.MainPresenter, version, themeMode string) *App {
+func NewApp(mainPresenter *presenter.MainPresenter, version, themeMode string, scale int) *App {
+	setScale(scale)
 	a := &App{fyne: app.NewWithID(appID), presenter: mainPresenter, version: version, outputs: map[string]*OutputView{}}
 	a.fyne.Settings().SetTheme(apptheme.New(apptheme.Parse(themeMode)))
 	a.fyne.SetIcon(assets.Icon)

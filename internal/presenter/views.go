@@ -113,6 +113,7 @@ type SettingsForm struct {
 	LogRetention string
 	Theme        string // ui theme mode
 	CheckUpdates bool   // check for updates at startup
+	Scale        int    // ui scale in percent; 100 = default
 }
 
 type SettingsView interface {
@@ -120,6 +121,7 @@ type SettingsView interface {
 	ShowValidation(msg string)
 	OpenFolder(path string) error
 	ApplyTheme(mode string)
+	ApplyScale(percent int)
 	Close()
 }
 

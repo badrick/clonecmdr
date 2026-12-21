@@ -10,14 +10,15 @@ import (
 )
 
 type SettingsPresenter struct {
-	settings  *model.SettingsStore
-	pairs     *model.PairStore
-	logs      *model.LogStore
+	settings      *model.SettingsStore
+	pairs         *model.PairStore
+	logs          *model.LogStore
 	configDir     string
 	onSaved       func()
 	onCheckUpdate func()
 
 	savedTheme string
+	savedScale int
 	view       SettingsView
 }
 
@@ -32,7 +33,11 @@ func (p *SettingsPresenter) Attach(view SettingsView) {
 		view.ShowValidation(fmt.Sprintf("Could not load settings: %v", err))
 	}
 	p.savedTheme = st.Theme
-	view.SetForm(SettingsForm{LogRetention: strconv.Itoa(st.LogRetention), Theme: st.Theme, CheckUpdates: !st.DisableUpdateCheck})
+	p.savedScale = st.Scale
+	if p.savedScale == 0 {
+		p.savedScale = 100
+	}
+	view.SetForm(SettingsForm{LogRetention: strconv.Itoa(st.LogRetention), Theme: st.Theme, CheckUpdates: !st.DisableUpdateCheck, Scale: p.savedScale})
 }
 
 func (p *SettingsPresenter) OnSave(form SettingsForm) {
@@ -41,11 +46,16 @@ func (p *SettingsPresenter) OnSave(form SettingsForm) {
 		p.view.ShowValidation("Log retention must be a whole number >= 0 (0 = keep all).")
 		return
 	}
-	if err := p.settings.Save(model.Settings{LogRetention: n, Theme: form.Theme, DisableUpdateCheck: !form.CheckUpdates}); err != nil {
+	scale := form.Scale
+	if scale == 100 {
+		scale = 0
+	}
+	if err := p.settings.Save(model.Settings{LogRetention: n, Theme: form.Theme, DisableUpdateCheck: !form.CheckUpdates, Scale: scale}); err != nil {
 		p.view.ShowValidation(fmt.Sprintf("Could not save settings: %v", err))
 		return
 	}
 	p.savedTheme = form.Theme
+	p.savedScale = form.Scale
 	p.onSaved()
 	if err := p.pruneAll(n); err != nil {
 		p.view.ShowValidation(fmt.Sprintf("Settings saved, but old logs could not be removed: %v", err))
@@ -54,9 +64,10 @@ func (p *SettingsPresenter) OnSave(form SettingsForm) {
 	p.view.Close()
 }
 
-// OnCancel restores the saved theme, since the view previews theme changes before saving.
+// OnCancel restores the saved theme and scale, since the view previews changes before saving.
 func (p *SettingsPresenter) OnCancel() {
 	p.view.ApplyTheme(p.savedTheme)
+	p.view.ApplyScale(p.savedScale)
 	p.view.Close()
 }
 

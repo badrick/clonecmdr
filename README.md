@@ -18,6 +18,7 @@ Built for my own needs and developed with AI assistance. Use it if it fits yours
 - **System tray**: a small background process owns the tray icon, the schedules and all runs; the window is a separate process that is started on demand and exits when closed, so the app uses little memory while it sits in the tray (see [Processes](#processes))
 - **Single instance**: starting the app again brings the running window to the front (or opens it)
 - **Themes**: several built-in color themes, selectable in the settings
+- **Scale**: makes text and controls bigger or smaller (80–200 %), on top of the system scaling
 - **Self-update**: checks the [GitHub releases](https://github.com/badrick/clonecmdr/releases) at startup (can be turned off in the settings) or on demand via *Check for updates*; shows the release notes, downloads the new version (sha256-verified) and restarts the app
 - **Keyboard first**: press `F1` for all shortcuts and the settings
 
