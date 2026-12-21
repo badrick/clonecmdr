@@ -23,6 +23,8 @@ type Badge struct {
 type Badges struct {
 	widget.BaseWidget
 	OnRemoved func(index int)
+	// OnChanged lets the parent relayout; the wrap height is only known after layout.
+	OnChanged func()
 
 	items []Badge
 	empty string
@@ -64,6 +66,9 @@ func (b *Badges) rebuild() {
 	}
 	b.box.Refresh()
 	b.Refresh()
+	if b.OnChanged != nil {
+		b.OnChanged()
+	}
 }
 
 func (b *Badges) chip(index int, item Badge) fyne.CanvasObject {

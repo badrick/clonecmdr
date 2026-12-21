@@ -72,6 +72,13 @@ func newPairView(win fyne.Window, p *presenter.PairPresenter) *PairView {
 		&widget.Button{Text: "Save", Icon: theme.DocumentSaveIcon(), Importance: widget.HighImportance, OnTapped: func() { p.OnSave(v.form()) }},
 	)
 	v.content = container.NewVScroll(form)
+	relayout := func() {
+		form.Refresh()
+		v.content.Refresh()
+	}
+	v.flags.badges.OnChanged = relayout
+	v.includes.badges.OnChanged = relayout
+	v.excludes.badges.OnChanged = relayout
 	v.footer = container.NewVBox(v.validation, buttons)
 	return v
 }
