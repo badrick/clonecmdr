@@ -64,8 +64,7 @@ func (in *flagInput) render() {
 func (v *PairView) showFlagPicker(p *presenter.PairPresenter) {
 	mode := v.mode.Selected
 	all := p.AvailableFlags(mode, v.flags.flags)
-	shown := all
-	selected := -1
+	var selected *presenter.FlagDef
 
 	var d *widgets.Modal
 	hide := func() { d.Hide() }
@@ -84,28 +83,30 @@ func (v *PairView) showFlagPicker(p *presenter.PairPresenter) {
 	errLabel.Importance = widget.DangerImportance
 	errLabel.Wrapping = fyne.TextWrapWord
 
-	list := widget.NewList(
-		func() int { return len(shown) },
-		func() fyne.CanvasObject {
-			name := widget.NewLabelWithStyle("", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-			hint := widget.NewLabel("")
-			hint.Importance = widget.LowImportance
-			text := widget.NewLabel("")
-			text.Truncation = fyne.TextTruncateEllipsis
-			return container.NewBorder(nil, nil, container.NewHBox(name, hint), nil, text)
+	table := widgets.NewDataTable(widgets.DataTableConfig{
+		Columns: []widgets.DataTableColumn{
+			{Title: "Flag", Width: 190},
+			{Title: "Value", Width: 170},
+			{Title: "Description", Width: 480},
 		},
-		func(id widget.ListItemID, o fyne.CanvasObject) {
-			def := shown[id]
-			row := o.(*fyne.Container)
-			left := row.Objects[1].(*fyne.Container)
-			left.Objects[0].(*widget.Label).SetText(def.Name)
-			left.Objects[1].(*widget.Label).SetText(def.Hint())
-			row.Objects[0].(*widget.Label).SetText(def.Description)
-		},
-	)
-	list.OnSelected = func(id widget.ListItemID) {
-		selected = id
-		def := shown[id]
+		SortColumn: -1,
+	})
+	setRows := func(defs []presenter.FlagDef) {
+		rows := make([]widgets.DataRow, len(defs))
+		for i, d := range defs {
+			rows[i] = widgets.DataRow{Key: d.Name, Cells: []string{d.Name, d.Hint(), d.Description}}
+		}
+		table.SetRows(rows)
+	}
+	setRows(all)
+
+	table.SetOnSelectionChanged(func(key string) {
+		i := slices.IndexFunc(all, func(d presenter.FlagDef) bool { return d.Name == key })
+		if i < 0 {
+			return
+		}
+		def := all[i]
+		selected = &def
 		desc.SetText(def.Description)
 		errLabel.SetText("")
 		value.Hide()
@@ -121,15 +122,14 @@ func (v *PairView) showFlagPicker(p *presenter.PairPresenter) {
 			value.SetText(def.Default)
 			value.Show()
 		}
-	}
+	})
 	search.OnChanged = func(q string) {
 		q = strings.ToLower(strings.TrimSpace(q))
-		shown = slices.DeleteFunc(slices.Clone(all), func(d presenter.FlagDef) bool {
+		setRows(slices.DeleteFunc(slices.Clone(all), func(d presenter.FlagDef) bool {
 			return !strings.Contains(strings.ToLower(d.Name+" "+d.Description), q)
-		})
-		selected = -1
-		list.UnselectAll()
-		list.Refresh()
+		}))
+		selected = nil
+		table.ClearSelection()
 		desc.SetText("Choose a flag.")
 		errLabel.SetText("")
 		value.Hide()
@@ -137,11 +137,11 @@ func (v *PairView) showFlagPicker(p *presenter.PairPresenter) {
 	}
 
 	add := func() {
-		if selected < 0 {
+		if selected == nil {
 			errLabel.SetText("Choose a flag.")
 			return
 		}
-		def := shown[selected]
+		def := *selected
 		val := value.Text
 		switch def.Value {
 		case presenter.ValueNone:
@@ -158,12 +158,13 @@ func (v *PairView) showFlagPicker(p *presenter.PairPresenter) {
 		hide()
 	}
 	value.OnSubmitted = func(string) { add() }
+	table.SetOnRowActivated(func(string) { add() })
 
-	content := container.NewBorder(search, container.NewVBox(desc, value, choice, errLabel), nil, nil, list)
+	content := container.NewBorder(search, container.NewVBox(desc, value, choice, errLabel), nil, nil, table)
 	footer := container.NewHBox(
 		layout.NewSpacer(),
 		widget.NewButton("Cancel", hide),
 		&widget.Button{Text: "Add", Icon: theme.ContentAddIcon(), Importance: widget.HighImportance, OnTapped: add},
 	)
-	d = v.showDialog("Add flag", content, footer, fyne.NewSize(700, 520), hide, add)
+	d = v.showDialog("Add flag", content, footer, fyne.NewSize(900, 560), hide, add)
 }
