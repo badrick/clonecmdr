@@ -97,7 +97,7 @@ func (a *App) OpenPairForm(p *presenter.PairPresenter) {
 
 func (a *App) OpenSchedule(p *presenter.SchedulePresenter) {
 	v := newScheduleView(p)
-	v.dlg = a.showDialog(p.Title(), v.content, v.footer, fyne.NewSize(500, 380), v.cancel, nil)
+	v.dlg = a.showDialog(p.Title(), v.content, v.footer, fyne.NewSize(500, 400), v.cancel, nil)
 	p.Attach(v)
 }
 

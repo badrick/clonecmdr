@@ -13,7 +13,11 @@ import (
 	"clonecmdr/internal/ui/widgets"
 )
 
-const cronHint = "minute hour day-of-month month day-of-week, e.g. \"0 2 * * *\" = daily 02:00, \"*/30 * * * *\" = every 30 min, \"0 3 * * 1-5\" = weekdays 03:00. @daily / @hourly also work."
+const cronHint = `Format: minute hour day-of-month month day-of-week
+0 2 * * *      daily at 02:00
+*/30 * * * *   every 30 minutes
+0 3 * * 1-5    weekdays at 03:00
+@daily, @hourly also work`
 
 // ScheduleView implements presenter.ScheduleView in a dialog on the main window.
 type ScheduleView struct {
@@ -31,8 +35,7 @@ func newScheduleView(p *presenter.SchedulePresenter) *ScheduleView {
 	changed := func() { p.OnChanged(v.form()) }
 	v.enabled = widget.NewCheck("Enabled", func(bool) { changed() })
 	v.cron.OnChanged = func(string) { changed() }
-	hint := widget.NewLabel(cronHint)
-	hint.Wrapping = fyne.TextWrapWord
+	hint := widget.NewLabelWithStyle(cronHint, fyne.TextAlignLeading, fyne.TextStyle{Monospace: true})
 	hint.Importance = widget.LowImportance
 
 	form := widget.NewForm(
