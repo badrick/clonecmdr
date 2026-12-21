@@ -56,9 +56,9 @@ type PairForm struct {
 	SourcePath   string
 	TargetRemote string
 	TargetPath   string
-	Flags        string // one flag per line, e.g. "--transfers 8"
-	Includes     string // one pattern per line
-	Excludes     string // one pattern per line
+	Flags        []string // one flag per entry, e.g. "--transfers 8"
+	Includes     []string
+	Excludes     []string
 	Resync       bool
 }
 

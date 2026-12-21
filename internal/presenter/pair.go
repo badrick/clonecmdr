@@ -126,9 +126,9 @@ func toForm(pair model.Pair) PairForm {
 		SourcePath:   pair.Source.Path,
 		TargetRemote: remoteName(pair.Target),
 		TargetPath:   pair.Target.Path,
-		Flags:        strings.Join(pair.Flags, "\n"),
-		Includes:     strings.Join(pair.Includes, "\n"),
-		Excludes:     strings.Join(pair.Excludes, "\n"),
+		Flags:        slices.Clone(pair.Flags),
+		Includes:     slices.Clone(pair.Includes),
+		Excludes:     slices.Clone(pair.Excludes),
 		Resync:       pair.Resync,
 	}
 }
@@ -153,8 +153,7 @@ func toPair(form PairForm) (model.Pair, error) {
 	if source == target {
 		return model.Pair{}, errors.New("Source and target must differ.")
 	}
-	flags, err := linesToFlags(form.Flags)
-	if err != nil {
+	if err := validateFlags(form.Flags, mode); err != nil {
 		return model.Pair{}, err
 	}
 	return model.Pair{
@@ -162,9 +161,9 @@ func toPair(form PairForm) (model.Pair, error) {
 		Mode:     mode,
 		Source:   source,
 		Target:   target,
-		Flags:    flags,
-		Includes: nonEmptyLines(form.Includes),
-		Excludes: nonEmptyLines(form.Excludes),
+		Flags:    form.Flags,
+		Includes: form.Includes,
+		Excludes: form.Excludes,
 		Resync:   form.Resync && mode == model.ModeBisync,
 	}, nil
 }
@@ -187,29 +186,3 @@ func remoteName(e model.Endpoint) string {
 	return e.Remote
 }
 
-// linesToFlags validates the flag lines; each line is one flag with an optional value.
-func linesToFlags(text string) ([]string, error) {
-	lines := nonEmptyLines(text)
-	for _, line := range lines {
-		if !strings.HasPrefix(line, "-") {
-			return nil, fmt.Errorf("Flag line %q must start with \"-\".", line)
-		}
-		for _, f := range strings.Fields(line) {
-			name, _, _ := strings.Cut(f, "=")
-			if name == "--dry-run" || name == "-n" || name == "--resync" {
-				return nil, fmt.Errorf("%s is set by clonecmdr, remove it from the flags.", name)
-			}
-		}
-	}
-	return lines, nil
-}
-
-func nonEmptyLines(text string) []string {
-	var lines []string
-	for _, l := range strings.Split(text, "\n") {
-		if l = strings.TrimSpace(l); l != "" {
-			lines = append(lines, l)
-		}
-	}
-	return lines
-}

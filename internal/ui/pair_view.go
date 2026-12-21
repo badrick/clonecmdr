@@ -1,6 +1,8 @@
 package ui
 
 import (
+	"strings"
+
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
@@ -80,9 +82,9 @@ func (v *PairView) SetForm(f presenter.PairForm) {
 		v.mode.SetSelected(f.Mode)
 		v.source.set(f.SourceRemote, f.SourcePath)
 		v.target.set(f.TargetRemote, f.TargetPath)
-		v.flags.SetText(f.Flags)
-		v.includes.SetText(f.Includes)
-		v.excludes.SetText(f.Excludes)
+		v.flags.SetText(strings.Join(f.Flags, "\n"))
+		v.includes.SetText(strings.Join(f.Includes, "\n"))
+		v.excludes.SetText(strings.Join(f.Excludes, "\n"))
 		v.resync.SetChecked(f.Resync)
 	})
 }
@@ -132,9 +134,9 @@ func (v *PairView) form() presenter.PairForm {
 		SourcePath:   v.source.path.Text,
 		TargetRemote: v.target.remote.Selected,
 		TargetPath:   v.target.path.Text,
-		Flags:        v.flags.Text,
-		Includes:     v.includes.Text,
-		Excludes:     v.excludes.Text,
+		Flags:        nonEmptyLines(v.flags.Text),
+		Includes:     nonEmptyLines(v.includes.Text),
+		Excludes:     nonEmptyLines(v.excludes.Text),
 		Resync:       v.resync.Checked,
 	}
 }
@@ -184,4 +186,14 @@ func newLinesEntry(placeholder string, onEscape func()) *widgets.EscapeEntry {
 	e.SetPlaceHolder(placeholder)
 	e.SetMinRowsVisible(3)
 	return e
+}
+
+func nonEmptyLines(text string) []string {
+	var lines []string
+	for _, l := range strings.Split(text, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			lines = append(lines, l)
+		}
+	}
+	return lines
 }
