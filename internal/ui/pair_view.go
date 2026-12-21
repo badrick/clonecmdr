@@ -2,7 +2,6 @@ package ui
 
 import (
 	"slices"
-	"strings"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
@@ -27,7 +26,7 @@ type PairView struct {
 	mode       *widget.Select
 	source     *endpointInput
 	target     *endpointInput
-	flags      *widgets.EscapeEntry
+	flags      *flagInput
 	includes   *patternInput
 	excludes   *patternInput
 	resync     *widget.Check
@@ -38,10 +37,13 @@ func newPairView(win fyne.Window, p *presenter.PairPresenter) *PairView {
 	v := &PairView{}
 	v.name = widgets.NewEscapeEntry()
 	v.name.OnEscape = v.cancel
-	v.mode = widget.NewSelect(presenter.PairModes, p.OnModeChanged)
+	v.flags = newFlagInput(func() { v.showFlagPicker(p) })
+	v.mode = widget.NewSelect(presenter.PairModes, func(mode string) {
+		v.flags.setMode(mode)
+		p.OnModeChanged(mode)
+	})
 	v.source = newEndpointInput(win, v.cancel)
 	v.target = newEndpointInput(win, v.cancel)
-	v.flags = newLinesEntry("--checksum\n--transfers 8", v.cancel)
 	v.includes = newPatternInput("No includes", "*.jpg", v.cancel, v.setValidation, func(s string) (string, error) {
 		return p.OnAddPattern(v.includes.patterns, v.excludes.patterns, s)
 	})
@@ -58,7 +60,7 @@ func newPairView(win fyne.Window, p *presenter.PairPresenter) *PairView {
 		widget.NewFormItem("Mode", v.mode),
 		widget.NewFormItem("Source", v.source.content),
 		widget.NewFormItem("Target", v.target.content),
-		widget.NewFormItem("Flags", v.flags),
+		widget.NewFormItem("Flags", v.flags.content),
 		widget.NewFormItem("Include", v.includes.content),
 		widget.NewFormItem("Exclude", v.excludes.content),
 		widget.NewFormItem("", v.resync),
@@ -87,7 +89,7 @@ func (v *PairView) SetForm(f presenter.PairForm) {
 		v.mode.SetSelected(f.Mode)
 		v.source.set(f.SourceRemote, f.SourcePath)
 		v.target.set(f.TargetRemote, f.TargetPath)
-		v.flags.SetText(strings.Join(f.Flags, "\n"))
+		v.flags.set(f.Flags)
 		v.includes.set(f.Includes)
 		v.excludes.set(f.Excludes)
 		v.resync.SetChecked(f.Resync)
@@ -143,7 +145,7 @@ func (v *PairView) form() presenter.PairForm {
 		SourcePath:   v.source.path.Text,
 		TargetRemote: v.target.remote.Selected,
 		TargetPath:   v.target.path.Text,
-		Flags:        nonEmptyLines(v.flags.Text),
+		Flags:        v.flags.flags,
 		Includes:     v.includes.patterns,
 		Excludes:     v.excludes.patterns,
 		Resync:       v.resync.Checked,
@@ -187,24 +189,6 @@ func (e *endpointInput) setRemotes(remotes []string) {
 func (e *endpointInput) set(remote, path string) {
 	e.remote.SetSelected(remote)
 	e.path.SetText(path)
-}
-
-func newLinesEntry(placeholder string, onEscape func()) *widgets.EscapeEntry {
-	e := widgets.NewMultiLineEscapeEntry()
-	e.OnEscape = onEscape
-	e.SetPlaceHolder(placeholder)
-	e.SetMinRowsVisible(3)
-	return e
-}
-
-func nonEmptyLines(text string) []string {
-	var lines []string
-	for _, l := range strings.Split(text, "\n") {
-		if l = strings.TrimSpace(l); l != "" {
-			lines = append(lines, l)
-		}
-	}
-	return lines
 }
 
 // patternInput is a badge list of include/exclude patterns with an entry to add one.

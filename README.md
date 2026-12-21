@@ -70,8 +70,9 @@ Start the service with `--tray` at login, so schedules run without opening the w
 
 ## Rclone flags
 
-Enter one flag per line; the value follows the first whitespace (`--transfers 8`, `--filter + *.jpg`).
-`-v` is added unless you set a verbosity flag yourself. `--dry-run` and `--resync` are controlled by the app and rejected as flags; use the include/exclude fields for filters.
+Flags are picked with *Add flag…* from a list of common rclone flags with an explanation; values are checked before they are added (e.g. `--transfers 8`, `--max-size 100M`). Added flags are shown as badges and removed with `×`. Flags that do not fit the mode are highlighted and block saving; flags from older versions that are not in the list are highlighted and can only be removed.
+Include and exclude patterns are added one at a time as badges.
+`-v` is added unless you set `--log-level` yourself. `--dry-run` and `--resync` are controlled by the app.
 
 ## Files
 

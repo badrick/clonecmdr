@@ -17,13 +17,6 @@ func NewEscapeEntry() *EscapeEntry {
 	return e
 }
 
-func NewMultiLineEscapeEntry() *EscapeEntry {
-	e := NewEscapeEntry()
-	e.MultiLine = true
-	e.Wrapping = fyne.TextWrapWord
-	return e
-}
-
 func (e *EscapeEntry) TypedKey(k *fyne.KeyEvent) {
 	if k.Name == fyne.KeyEscape && e.OnEscape != nil {
 		e.OnEscape()
